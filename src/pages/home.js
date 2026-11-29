@@ -3,6 +3,45 @@
 
   let closeProfileMenu = null
 
+  const COOLDOWN_MS = 2 * 60 * 1000
+  let cooldownUntil = 0
+  let cooldownTimer = null
+
+  const formatCooldown = (ms) => {
+    const total = Math.max(0, Math.ceil(ms / 1000))
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+  }
+
+  function renderCooldown(play, label) {
+    const remaining = cooldownUntil - Date.now()
+
+    if (remaining <= 0) {
+      if (cooldownTimer) {
+        clearInterval(cooldownTimer)
+        cooldownTimer = null
+      }
+      play.disabled = false
+      if (label && play.dataset.launching !== 'true') label.textContent = 'Play Now'
+      return
+    }
+
+    play.disabled = true
+    if (label && play.dataset.launching !== 'true') {
+      label.textContent = `Wait ${formatCooldown(remaining)}`
+    }
+  }
+
+  function startCooldown(play, label) {
+    if (cooldownTimer) {
+      clearInterval(cooldownTimer)
+      cooldownTimer = null
+    }
+
+    const tick = () => renderCooldown(play, label)
+    tick()
+    if (cooldownUntil > Date.now()) cooldownTimer = setInterval(tick, 250)
+  }
+
   const cards = [
     {
       icon: 'bolt',
@@ -92,6 +131,9 @@
 
     mount(root) {
       const play = root.querySelector('[data-play]')
+      const label = play?.querySelector('[data-play-label]')
+      if (play) startCooldown(play, label)
+
       if (play) {
         play.addEventListener('click', async () => {
           const game = window.fcraft?.game
@@ -104,7 +146,6 @@
           const fill = root.querySelector('[data-launch-fill]')
           const stage = root.querySelector('[data-launch-stage]')
           const percent = root.querySelector('[data-launch-percent]')
-          const label = play.querySelector('[data-play-label]')
 
           const update = (value, text, detail) => {
             if (!progressEl || !fill || !stage || !percent) return
@@ -129,9 +170,12 @@
             )
           }
 
+          cooldownUntil = Date.now() + COOLDOWN_MS
+          play.dataset.launching = 'true'
           play.disabled = true
           if (label) label.textContent = 'Launching…'
           if (progressEl) progressEl.hidden = false
+          startCooldown(play, label)
 
           try {
             await game.launch(FCRAFT.username)
@@ -140,8 +184,8 @@
             FCRAFT.toast.error(error.message || 'Could not launch Minecraft.')
           } finally {
             stops.forEach((stop) => stop())
-            play.disabled = false
-            if (label) label.textContent = 'Play Now'
+            delete play.dataset.launching
+            renderCooldown(play, label)
             if (progressEl) progressEl.hidden = true
           }
         })

@@ -87,7 +87,8 @@ version's libraries, natives and assets in `<userData>/minecraft`, upgrading
 Java automatically when the version needs a newer major. The progress strip
 below the button shows download and startup stages. The game uses
 `<userData>/minecraft/game` as its game directory, so any worlds created in
-gameplay appear on the Worlds page.
+gameplay appear on the Worlds page. After clicking **Play Now**, the button
+shows a 2-minute cooldown countdown before it can be used again.
 
 Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for
 confirmation, deletes the JSON file and reloads into the login screen.
