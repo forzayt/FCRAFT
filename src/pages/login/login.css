@@ -88,8 +88,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid rgba(196, 181, 253, 0.3);
+  border-top-left-radius: 52px;
+  border-bottom-left-radius: 52px;
   background: #0b0910;
+  box-shadow: -18px 0 60px rgba(0, 0, 0, 0.5);
 }
 
 .login-titlebar {

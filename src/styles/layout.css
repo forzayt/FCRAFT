@@ -51,8 +51,9 @@
   display: none;
 }
 
+/* Extend the video slightly under the panel so the curved edge shows it. */
 .app.login-mode .background {
-  right: 50%;
+  right: calc(50% - 56px);
 }
 
 .app.login-mode .bg-blur {
