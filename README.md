@@ -30,10 +30,10 @@ to `main` and on manual **Run workflow**. The package version in `package.json`
 drives both the release tag (`v<version>`) and the installer name
 (`FCRAFT-Setup-<version>-win-x64.exe`).
 
-A GitHub Release is created/updated **only** when `config/release.json` contains
+The workflow only builds and publishes when `config/release.json` contains
 `"release": "true"` (boolean `true` also works). With `"release": "false"` the
-workflow still builds and uploads the installer as a workflow artifact, but does
-not publish a Release.
+build and release steps are skipped entirely — no installer, no artifact, and
+no GitHub Release.
 
 ```powershell
 npm run build:win

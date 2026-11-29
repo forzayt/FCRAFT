@@ -38,10 +38,12 @@ jobs:
           echo "Publish to Releases: $RELEASE"
 
       - name: Build Windows installer
+        if: steps.meta.outputs.release == 'true'
         run: npm run build:win
 
       - name: Verify installer name
         id: installer
+        if: steps.meta.outputs.release == 'true'
         shell: bash
         run: |
           EXPECTED="FCRAFT-Setup-${{ steps.meta.outputs.version }}-win-x64.exe"
@@ -52,13 +54,6 @@ jobs:
             exit 1
           fi
           echo "name=$EXPECTED" >> "$GITHUB_OUTPUT"
-
-      - name: Upload installer artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.installer.outputs.name }}
-          path: dist/${{ steps.installer.outputs.name }}
-          if-no-files-found: error
 
       - name: Publish GitHub Release
         if: steps.meta.outputs.release == 'true'
