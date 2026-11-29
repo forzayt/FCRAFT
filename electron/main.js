@@ -833,14 +833,18 @@ async function downloadFile(url, target, options = {}) {
 
 async function runPool(items, limit, worker) {
   let index = 0
+  const results = new Array(items.length)
+
   await Promise.all(
     Array.from({ length: Math.min(limit, items.length) }, async () => {
       while (index < items.length) {
-        const item = items[index++]
-        await worker(item)
+        const current = index++
+        results[current] = await worker(items[current])
       }
     })
   )
+
+  return results
 }
 
 const psQuote = (value) => `'${String(value).replace(/'/g, "''")}'`
@@ -1479,6 +1483,97 @@ ipcMain.handle('screenshots:delete', async (_event, value) => {
   }
   return true
 })
+
+// ---- patch notes --------------------------------------------------------
+
+const PATCHNOTES_URL =
+  'https://api.github.com/repos/forzayt/FCRAFT/commits?sha=main&per_page=12'
+const GITHUB_HEADERS = {
+  Accept: 'application/vnd.github+json',
+  'User-Agent': 'FCRAFT-Launcher',
+  'X-GitHub-Api-Version': '2022-11-28'
+}
+const PATCH_CACHE_MS = 15 * 60 * 1000
+
+let patchCache = null
+let patchCacheTime = 0
+let patchPromise = null
+
+async function githubFetch(url) {
+  const response = await fetch(url, { headers: GITHUB_HEADERS })
+  if (!response.ok) throw new Error(`GitHub request failed (${response.status})`)
+  return response.json()
+}
+
+async function getPatchNotes(force) {
+  if (!force && patchCache && Date.now() - patchCacheTime < PATCH_CACHE_MS) return patchCache
+  if (patchPromise) return patchPromise
+
+  patchPromise = (async () => {
+    try {
+      const commits = await githubFetch(PATCHNOTES_URL)
+      if (!Array.isArray(commits)) throw new Error('Unexpected GitHub response.')
+
+      const items = await runPool(commits, 4, async (commit) => {
+        let detail = null
+
+        try {
+          detail = await githubFetch(
+            `https://api.github.com/repos/forzayt/FCRAFT/commits/${encodeURIComponent(commit.sha)}`
+          )
+        } catch {
+          // Stats are optional; the list entry still works without them.
+        }
+
+        const gitAuthor = commit.commit?.author || {}
+        const gitCommitter = commit.commit?.committer || {}
+        const authorUser = commit.author || null
+        const committerUser = commit.committer || null
+
+        return {
+          sha: commit.sha,
+          shortSha: String(commit.sha || '').slice(0, 7),
+          message: commit.commit?.message || '',
+          date: gitCommitter.date || gitAuthor.date || null,
+          author: {
+            name: gitAuthor.name || 'Unknown',
+            login: authorUser?.login || null,
+            avatar: authorUser?.avatar_url || null,
+            url: authorUser?.html_url || null
+          },
+          committer: committerUser
+            ? {
+                name: gitCommitter.name || 'Unknown',
+                login: committerUser.login || null,
+                avatar: committerUser.avatar_url || null,
+                url: committerUser.html_url || null
+              }
+            : null,
+          url: commit.html_url || null,
+          comments: commit.commit?.comment_count || 0,
+          verified: Boolean(commit.commit?.verification?.verified),
+          parents: commit.parents?.length || 0,
+          additions: detail?.stats?.additions ?? null,
+          deletions: detail?.stats?.deletions ?? null,
+          files: detail?.files?.length ?? null
+        }
+      })
+
+      patchCache = items
+      patchCacheTime = Date.now()
+      return items
+    } catch (error) {
+      if (patchCache) return patchCache
+      throw error
+    }
+  })().finally(() => {
+    patchPromise = null
+  })
+
+  return patchPromise
+}
+
+ipcMain.handle('patchnotes:list', (_event, force) => getPatchNotes(Boolean(force)))
 
 ipcMain.handle('app:info', () => ({
   name: app.getName(),

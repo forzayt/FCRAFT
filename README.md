@@ -1,5 +1,9 @@
 # FCRAFT
 
+<p align="center">
+  <img src="resources/demo.png" alt="FCRAFT launcher demo" width="100%" />
+</p>
+
 A Custom Minecraft Client With Cloud Sync
 
 ## Stack
@@ -22,7 +26,7 @@ paths, media streaming and the preload bridge behave like a normal origin.
 ## Layout
 
 - `index.html` — standalone "coming soon" page (not part of the app)
-- `resources/` — `logo.png`, `bgm.mp3`
+- `resources/` — `logo.png`, `demo.png`, `bgm.mp3`
 - `walls.json` — array of wallpaper video URLs; the first is the default
 - `electron/main.js` — window, `app://` protocol, IPC
 - `electron/preload.js` — sandboxed bridge exposed as `window.fcraft`
@@ -34,7 +38,7 @@ paths, media streaming and the preload bridge behave like a normal origin.
 - `src/router.js` — hash router (`#/home`, `#/worlds`, `#/settings`, …)
 - `src/components/` — `icons`, `avatar`, `wordmark`, `switch`, `page`,
   `sidebar`, `titlebar`, `audio`, `background`
-- `src/pages/` — `home`, `worlds`, `screenshots`, `settings`, `about`
+- `src/pages/` — `home`, `worlds`, `screenshots`, `settings`, `patchnotes`, `about`
 - `src/pages/login/` — `login.js` + `login.css` (username-only entry screen)
 - `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
 
@@ -51,6 +55,13 @@ automatically as Minecraft saves new screenshots, and clicking a thumbnail
 opens a full-size preview. Each card has a download button that saves the
 original file through a save dialog, plus a delete button with confirmation.
 A hint on the page reminds you to press **F2** in game to capture one.
+
+The **Patch notes** page above About shows the latest commits from
+`https://github.com/forzayt/FCRAFT/commits/main/` live. Each entry includes the
+contributor's avatar and profile link, commit time, title and body, commit SHA
+link, verification badge and line/file stats. Data is fetched in the main
+process through the GitHub API, cached for 15 minutes, and can be refreshed
+manually with the **Refresh** button.
 
 ## Login
 
