@@ -7,5 +7,6 @@
   titlebarEl.innerHTML = FCRAFT.components.titlebar.render()
   FCRAFT.components.titlebar.mount(titlebarEl)
 
+  FCRAFT.audio.start()
   FCRAFT.router.start()
 })()

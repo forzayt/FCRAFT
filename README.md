@@ -22,15 +22,16 @@ paths, media streaming and the preload bridge behave like a normal origin.
 ## Layout
 
 - `index.html` — standalone "coming soon" page (not part of the app)
-- `resources/` — `logo.png` and `bg_video.mp4`
+- `resources/` — `logo.png`, `bg_video.mp4`, `bgm.mp3`
 - `electron/main.js` — window, `app://` protocol, IPC
 - `electron/preload.js` — sandboxed bridge exposed as `window.fcraft`
-- `src/index.html` — app shell (sidebar, titlebar, background video, page outlet)
+- `src/index.html` — app shell (sidebar, titlebar, background video, background
+  music, page outlet)
 - `src/main.js` — bootstrap: renders sidebar + titlebar, starts the router
 - `src/core.js` — the `FCRAFT` namespace shared by all renderer scripts
 - `src/router.js` — hash router (`#/home`, `#/servers`, `#/mods`, …)
 - `src/components/` — `icons`, `avatar`, `wordmark`, `switch`, `page`,
-  `sidebar`, `titlebar`
+  `sidebar`, `titlebar`, `audio`
 - `src/pages/` — `home`, `servers`, `mods`, `settings`, `about`
 - `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
 
