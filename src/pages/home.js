@@ -50,16 +50,11 @@
       subtitle: 'Jump into your favorite server'
     },
     {
-      icon: 'gift',
-      tone: 'yellow',
-      title: 'Get Add-ons',
-      subtitle: 'Enhance your gameplay'
-    },
-    {
       icon: 'discord',
       tone: 'blurple',
       title: 'Join Discord',
-      subtitle: 'Be part of our community'
+      subtitle: 'Be part of our community',
+      url: 'https://discord.gg/DerHE3jJgh'
     }
   ]
 
@@ -70,16 +65,18 @@
 
     render() {
       const actionCards = cards
-        .map(
-          (card) => `<button class="action-card" type="button">
-            <span class="action-icon tone-${card.tone}">${icon(card.icon)}</span>
+        .map((card) => {
+          const inner = `<span class="action-icon tone-${card.tone}">${icon(card.icon)}</span>
             <span class="action-text">
               <strong>${card.title}</strong>
               <span>${card.subtitle}</span>
             </span>
-            ${icon('chevronRight', 'ico ico--sm muted')}
-          </button>`
-        )
+            ${icon('chevronRight', 'ico ico--sm muted')}`
+
+          return card.url
+            ? `<a class="action-card" href="${card.url}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+            : `<button class="action-card" type="button">${inner}</button>`
+        })
         .join('')
 
       return `<section class="home">

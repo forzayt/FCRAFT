@@ -297,7 +297,7 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px;
   animation: rise 0.5s var(--ease) 0.38s both;
 }
@@ -306,6 +306,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  cursor: pointer;
   border-radius: 16px;
   border: 1px solid var(--line);
   background: rgba(18, 14, 26, 0.55);
