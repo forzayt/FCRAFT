@@ -22,7 +22,7 @@
           <form class="login-form" novalidate>
             <img class="login-mark" src="../resources/logo.png" alt="" />
             <h1>Connect with GitHub</h1>
-            <p>Enter a GitHub access token to continue</p>
+            <p>Enter a GitHub access token to continue and sync your worlds to the cloud</p>
 
             <label for="login-token">GitHub access token</label>
             <input
