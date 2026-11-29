@@ -56,7 +56,9 @@ opens a full-size preview. Each card has a download button that saves the
 original file through a save dialog, plus a delete button with confirmation.
 A hint on the page reminds you to press **F2** in game to capture one.
 
-The **Patch notes** page above About shows the latest commits from
+The **Patch notes** page is temporarily disabled (its script tag is commented
+out in `src/index.html`) because the public GitHub API was hitting 403 rate
+limits. When enabled, it shows the latest commits from
 `https://github.com/forzayt/FCRAFT/commits/main/` live. Each entry includes the
 contributor's avatar and profile link, commit time, title and body, commit SHA
 link, verification badge and line/file stats. Data is fetched in the main
