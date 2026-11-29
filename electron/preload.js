@@ -28,7 +28,16 @@ contextBridge.exposeInMainWorld('fcraft', {
     }
   },
   walls: {
-    list: () => ipcRenderer.invoke('walls:list')
+    list: () => ipcRenderer.invoke('walls:list'),
+    ensure: (url) => ipcRenderer.invoke('walls:ensure', url),
+    status: (urls) => ipcRenderer.invoke('walls:status', urls),
+    cacheInfo: () => ipcRenderer.invoke('walls:cacheInfo'),
+    clear: () => ipcRenderer.invoke('walls:clearCache'),
+    onProgress: (callback) => {
+      const listener = (_event, data) => callback(data)
+      ipcRenderer.on('walls:progress', listener)
+      return () => ipcRenderer.removeListener('walls:progress', listener)
+    }
   },
   worlds: {
     list: () => ipcRenderer.invoke('worlds:list'),

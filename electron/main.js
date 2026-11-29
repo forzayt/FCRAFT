@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Menu, ipcMain, protocol, shell } = require('electron')
 const { execFile } = require('node:child_process')
+const crypto = require('node:crypto')
 const dns = require('node:dns')
 // Some networks resolve Mojang/Adoptium to IPv6 addresses that time out.
 dns.setDefaultResultOrder('ipv4first')
@@ -31,6 +32,7 @@ const javaPaths = () => {
 }
 
 const WALLS_FILE = path.join(ROOT, 'walls.json')
+const WALLPAPERS_DIR = path.join(app.getPath('userData'), 'wallpapers')
 
 const MINECRAFT_MANIFEST_URL = 'https://launchermeta.mojang.com/mc/game/version_manifest.json'
 const minecraftPaths = () => {
@@ -63,6 +65,15 @@ const MIME_TYPES = {
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'app',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true
+    }
+  },
+  {
+    scheme: 'wallpaper',
     privileges: {
       standard: true,
       secure: true,
@@ -131,6 +142,68 @@ async function handleAppRequest(request) {
     status: 200,
     headers: {
       'Content-Type': type,
+      'Content-Length': String(stats.size),
+      'Accept-Ranges': 'bytes'
+    }
+  })
+}
+
+// Cached wallpapers are served from userData through a dedicated scheme so the
+// renderer can stream them like a normal video without exposing the filesystem.
+async function handleWallpaperRequest(request) {
+  let name
+
+  try {
+    name = path.basename(decodeURIComponent(new URL(request.url).pathname))
+  } catch {
+    return new Response('Bad request', { status: 400 })
+  }
+
+  if (!/^[a-f0-9]{20}\.mp4$/i.test(name)) {
+    return new Response('Not found', { status: 404 })
+  }
+
+  const filePath = path.join(WALLPAPERS_DIR, name)
+  let stats
+
+  try {
+    stats = await fs.promises.stat(filePath)
+  } catch {
+    return new Response('Not found', { status: 404 })
+  }
+
+  if (!stats.isFile()) return new Response('Not found', { status: 404 })
+
+  const range = request.headers.get('range')
+  const match = range ? /bytes=(\d*)-(\d*)/.exec(range) : null
+
+  if (match && (match[1] || match[2])) {
+    const start = match[1] ? Number(match[1]) : 0
+    const requestedEnd = match[2] ? Number(match[2]) : stats.size - 1
+    const end = Math.min(requestedEnd, stats.size - 1)
+
+    if (start > end || start >= stats.size) {
+      return new Response('Range not satisfiable', {
+        status: 416,
+        headers: { 'Content-Range': `bytes */${stats.size}` }
+      })
+    }
+
+    return new Response(Readable.toWeb(fs.createReadStream(filePath, { start, end })), {
+      status: 206,
+      headers: {
+        'Content-Type': 'video/mp4',
+        'Content-Length': String(end - start + 1),
+        'Content-Range': `bytes ${start}-${end}/${stats.size}`,
+        'Accept-Ranges': 'bytes'
+      }
+    })
+  }
+
+  return new Response(Readable.toWeb(fs.createReadStream(filePath)), {
+    status: 200,
+    headers: {
+      'Content-Type': 'video/mp4',
       'Content-Length': String(stats.size),
       'Accept-Ranges': 'bytes'
     }
@@ -638,6 +711,126 @@ ipcMain.handle('walls:list', async () => {
   }
 })
 
+function wallpaperFileName(url) {
+  return `${crypto.createHash('sha256').update(url).digest('hex').slice(0, 20)}.mp4`
+}
+
+function wallpaperProgress(sender, url, percent) {
+  try {
+    sender.send('walls:progress', { url, percent })
+  } catch {
+    // The window may have closed mid-download.
+  }
+}
+
+const wallpaperDownloads = new Map()
+let wallpaperQueue = Promise.resolve()
+
+// Downloads are deliberately sequential so one large video never starves the UI.
+function queueWallpaper(task) {
+  const run = wallpaperQueue.then(task, task)
+  wallpaperQueue = run.catch(() => {})
+  return run
+}
+
+async function ensureWallpaper(sender, url) {
+  const clean = String(url || '').trim()
+  if (!/^https?:\/\//i.test(clean)) throw new Error('Invalid wallpaper URL.')
+
+  const name = wallpaperFileName(clean)
+  const target = path.join(WALLPAPERS_DIR, name)
+
+  try {
+    const stat = await fs.promises.stat(target)
+    if (stat.isFile() && stat.size > 0) {
+      return { url: `wallpaper://local/${name}`, cached: true }
+    }
+  } catch {
+    // Not cached yet.
+  }
+
+  if (wallpaperDownloads.has(clean)) return wallpaperDownloads.get(clean)
+
+  const task = queueWallpaper(async () => {
+    await fs.promises.mkdir(WALLPAPERS_DIR, { recursive: true })
+    wallpaperProgress(sender, clean, 2)
+
+    const response = await fetch(clean)
+    if (!response.ok) throw new Error(`Download failed (${response.status})`)
+    if (!response.body) throw new Error('Empty download response')
+
+    const total = Number(response.headers.get('content-length')) || 0
+    const partial = `${target}.part`
+    const writer = fs.createWriteStream(partial)
+    let received = 0
+
+    await new Promise((resolve, reject) => {
+      const stream = Readable.fromWeb(response.body)
+      stream.on('data', (chunk) => {
+        received += chunk.length
+        const percent = total
+          ? Math.min(99, Math.round((received / total) * 99))
+          : Math.min(99, 2 + Math.floor(received / 1e6))
+        wallpaperProgress(sender, clean, percent)
+      })
+      stream.on('error', reject)
+      writer.on('error', reject)
+      writer.on('finish', resolve)
+      stream.pipe(writer)
+    })
+
+    await fs.promises.rename(partial, target)
+    wallpaperProgress(sender, clean, 100)
+    return { url: `wallpaper://local/${name}`, cached: false }
+  })().finally(() => wallpaperDownloads.delete(clean))
+
+  wallpaperDownloads.set(clean, task)
+  return task
+}
+
+ipcMain.handle('walls:ensure', (event, url) => ensureWallpaper(event.sender, url))
+
+ipcMain.handle('walls:status', (_event, urls) => {
+  const list = Array.isArray(urls) ? urls : []
+  return list.map((url) => {
+    if (typeof url !== 'string' || !url.trim()) return false
+    try {
+      const stat = fs.statSync(path.join(WALLPAPERS_DIR, wallpaperFileName(url.trim())))
+      return stat.isFile() && stat.size > 0
+    } catch {
+      return false
+    }
+  })
+})
+
+ipcMain.handle('walls:cacheInfo', async () => {
+  try {
+    const entries = await fs.promises.readdir(WALLPAPERS_DIR, { withFileTypes: true })
+    let count = 0
+    let bytes = 0
+
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.endsWith('.mp4')) continue
+      const stat = await fs.promises.stat(path.join(WALLPAPERS_DIR, entry.name))
+      bytes += stat.size
+      count += 1
+    }
+
+    return { count, bytes }
+  } catch {
+    return { count: 0, bytes: 0 }
+  }
+})
+
+ipcMain.handle('walls:clearCache', async () => {
+  if (wallpaperDownloads.size) {
+    throw new Error('Wait for wallpaper downloads to finish before clearing the cache.')
+  }
+
+  await fs.promises.rm(WALLPAPERS_DIR, { recursive: true, force: true })
+  return true
+})
+
 // ---- local worlds -------------------------------------------------------
 
 const WORLDS_DIR = path.join(ROOT, 'worlds')
@@ -719,6 +912,7 @@ app.setAppUserModelId('com.fcraft.launcher')
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
   protocol.handle('app', handleAppRequest)
+  protocol.handle('wallpaper', handleWallpaperRequest)
   createWindow()
 
   app.on('activate', () => {

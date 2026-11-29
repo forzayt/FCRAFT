@@ -55,7 +55,13 @@ slider, a **Wallpaper** picker, and a **Java runtime** row. The music, dimming
 and wallpaper choices persist in `localStorage` and are restored on launch.
 
 Wallpapers are MP4 URLs listed in `walls.json`. The **Change** button opens a
-modal that lazy-loads video previews; selecting one applies it immediately.
+modal that lazy-loads previews; each visible video is downloaded into
+`<userData>/wallpapers` (with progress shown on its card) and played back from
+that local cache through the `wallpaper://` scheme. Selecting one saves the
+preference and applies it immediately. Cached videos show a **Cached** badge;
+uncached ones show a circular download progress ring, and downloads run one at
+a time. The **Wallpaper cache** row at the bottom of Settings shows the cache
+size and can delete it after confirmation.
 
 If Java is missing, **Install Java** downloads and unpacks a Temurin 21 JRE
 inside `<userData>/java` entirely from the launcher (with a live progress bar);

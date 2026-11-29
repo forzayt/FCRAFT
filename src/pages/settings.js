@@ -19,6 +19,13 @@
     els.stage.textContent = 'Preparing…'
   }
 
+  const formatBytes = (value) => {
+    const bytes = Number(value) || 0
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
+    return `${(bytes / 1048576).toFixed(1)} MB`
+  }
+
   const setProgress = (els, update) => {
     const value = Math.min(100, Math.max(0, Number(update.percent) || 0))
     els.fill.style.width = `${value}%`
@@ -105,6 +112,16 @@
               <button class="pill-btn pill-btn--danger" type="button" data-mc-uninstall hidden>Uninstall</button>
             </div>
           </div>
+
+          <div class="row-card">
+            <div class="grow">
+              <strong>Wallpaper cache</strong>
+              <small data-cache-size>Calculating…</small>
+            </div>
+            <div class="java-actions">
+              <button class="pill-btn pill-btn--danger" type="button" data-cache-clear>Delete cache</button>
+            </div>
+          </div>
         </div>`
       })
     },
@@ -127,6 +144,69 @@
         wallpaperButton.addEventListener('click', async () => {
           await FCRAFT.wallpaper.openPicker()
           if (wallpaperLabel) wallpaperLabel.textContent = FCRAFT.wallpaper.get()
+        })
+      }
+
+      const cacheLabel = root.querySelector('[data-cache-size]')
+      const cacheButton = root.querySelector('[data-cache-clear]')
+      const cacheApi = window.fcraft?.walls
+
+      const refreshCacheSize = async () => {
+        if (!cacheLabel || !cacheApi?.cacheInfo) return
+        try {
+          const info = await cacheApi.cacheInfo()
+          cacheLabel.textContent = info.count
+            ? `${formatBytes(info.bytes)} · ${info.count} videos`
+            : 'Empty'
+        } catch {
+          cacheLabel.textContent = 'Could not read cache'
+        }
+      }
+
+      refreshCacheSize()
+
+      if (cacheButton && cacheApi?.clear) {
+        cacheButton.addEventListener('click', () => {
+          const overlay = document.createElement('div')
+          overlay.className = 'confirm-overlay'
+          overlay.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="cache-clear-title">
+            <h3 id="cache-clear-title">Delete wallpaper cache?</h3>
+            <p>This removes every downloaded wallpaper from the launcher. They will be downloaded again the next time they are used.</p>
+            <div class="confirm-actions">
+              <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
+              <button class="btn btn-danger" type="button" data-confirm>Delete</button>
+            </div>
+          </div>`
+          document.body.appendChild(overlay)
+
+          const cleanup = () => {
+            document.removeEventListener('keydown', onKey)
+            overlay.remove()
+          }
+          const onKey = (event) => {
+            if (event.key === 'Escape') cleanup()
+          }
+          document.addEventListener('keydown', onKey)
+
+          overlay.querySelector('[data-cancel]').addEventListener('click', cleanup)
+          overlay.querySelector('[data-cancel]').focus()
+          overlay.addEventListener('click', (event) => {
+            if (event.target === overlay) cleanup()
+          })
+          overlay.querySelector('[data-confirm]').addEventListener('click', async () => {
+            cleanup()
+            cacheButton.disabled = true
+
+            try {
+              await cacheApi.clear()
+              FCRAFT.toast.success('Wallpaper cache deleted.')
+              await refreshCacheSize()
+            } catch (error) {
+              FCRAFT.toast.error(error.message || 'Could not delete the cache.')
+            } finally {
+              cacheButton.disabled = false
+            }
+          })
         })
       }
 

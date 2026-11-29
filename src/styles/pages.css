@@ -84,6 +84,7 @@
 }
 
 .wallpaper-card {
+  position: relative;
   display: block;
   overflow: hidden;
   border: 2px solid transparent;
@@ -100,6 +101,56 @@
 .wallpaper-card.is-selected {
   border-color: var(--violet);
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+}
+
+.wallpaper-card.is-loading .wallpaper-preview {
+  background: linear-gradient(110deg, #17111f 8%, #241a33 18%, #17111f 33%);
+  background-size: 200% 100%;
+  animation: wallpaper-shimmer 1.4s linear infinite;
+}
+
+.wallpaper-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 999px;
+  background: rgba(9, 20, 17, 0.82);
+  padding: 4px 9px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #6ee7b7;
+  text-transform: uppercase;
+}
+
+.wallpaper-ring {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.wallpaper-ring::before {
+  content: "";
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--violet) var(--progress, 0%),
+    rgba(255, 255, 255, 0.16) 0
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 0);
+}
+
+.wallpaper-ring span {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
 .wallpaper-preview {
@@ -572,5 +623,11 @@
   to {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+@keyframes wallpaper-shimmer {
+  to {
+    background-position-x: -200%;
   }
 }
