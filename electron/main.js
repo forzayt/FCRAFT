@@ -1109,6 +1109,10 @@ async function launchGame(sender, playerName) {
   child.on('error', () => {})
   child.unref()
 
+  // Get the launcher out of the way as soon as the game process starts.
+  const win = BrowserWindow.fromWebContents(sender)
+  if (win && !win.isDestroyed()) win.minimize()
+
   gameProgress(sender, 100, 'Minecraft launched', mc.version)
   return { version: mc.version }
 }

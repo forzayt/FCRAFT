@@ -87,7 +87,8 @@ live progress bar as installation.
 does not navigate to the Worlds page. On first launch the launcher prepares the
 version's libraries, natives and assets in `<userData>/minecraft`, upgrading
 Java automatically when the version needs a newer major. The progress strip
-below the button shows download and startup stages. The game uses
+below the button shows download and startup stages. The launcher minimizes
+itself as soon as the game process starts. The game uses
 `<userData>/minecraft/game` as its game directory, so any worlds created in
 gameplay appear on the Worlds page. After clicking **Play Now**, the button
 shows a 2-minute cooldown countdown before it can be used again.
