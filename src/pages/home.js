@@ -3,6 +3,23 @@
 
   let closeProfileMenu = null
 
+  const safeAvatarUrl = (value) => {
+    try {
+      const url = new URL(String(value || ''))
+      if (url.protocol !== 'https:' || url.hostname !== 'avatars.githubusercontent.com') {
+        return ''
+      }
+      return url.href.replace(/"/g, '%22')
+    } catch {
+      return ''
+    }
+  }
+
+  const profileAvatar = (className) => {
+    const src = safeAvatarUrl(FCRAFT.github?.avatarUrl)
+    return src ? `<img class="${className}" src="${src}" alt="" />` : avatar(className)
+  }
+
   const COOLDOWN_MS = 2 * 60 * 1000
   let cooldownUntil = 0
   let cooldownTimer = null
@@ -83,7 +100,7 @@
         <div class="home-top">
           <div class="profile-wrap">
             <button class="profile" type="button" aria-haspopup="menu" aria-expanded="false">
-              ${avatar('avatar avatar--profile')}
+              ${profileAvatar('avatar avatar--profile')}
               <span class="profile-text">
                 <strong>${FCRAFT.github?.login || FCRAFT.username || 'Player'}</strong>
                 <span class="online"><i></i>Online</span>

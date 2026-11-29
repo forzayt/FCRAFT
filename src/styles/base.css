@@ -125,6 +125,10 @@ a {
   height: 100%;
 }
 
+img.avatar {
+  object-fit: cover;
+}
+
 /* ---- icon tones ---------------------------------------------------- */
 
 .tone-purple {

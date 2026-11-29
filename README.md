@@ -92,7 +92,8 @@ main process; only a successful response opens the dashboard. Invalid, blocked
 or rate-limited tokens show both an error toast and an inline message.
 
 The validated GitHub profile (`login`, `name`, avatar) becomes the launcher
-identity and appears in the profile chip on Home. The token is encrypted with
+identity: the Home profile chip shows the real GitHub username and avatar image,
+falling back to the pixel avatar if no GitHub image is available. The token is encrypted with
 Electron `safeStorage` at `<userData>/auth/github.token`, so later launches
 skip the login screen. The old `<userData>/users/user.json` is deleted on
 startup and is no longer read or written. Logging out clears the in-memory
@@ -102,8 +103,9 @@ Because GitHub logins can contain characters Minecraft rejects, the offline
 player name used for launching is a sanitized version of the GitHub login while
 the UI shows the real GitHub username.
 
-Settings starts with a **Cloud sync** row and **Sync** button. Clicking Sync
-shows the connected GitHub account and a UI-only "coming soon" action; the
+Settings starts with a **Cloud sync** row. While a validated GitHub token is
+active it shows a green **Cloud sync enabled** label instead of a button; with
+no active token it shows a **Sync** button that opens a small UI-only modal. The
 token is entered only on the login screen. The rest of Settings has the **Background music** mute toggle,
 **Background transparency** slider, a **Wallpaper** picker, **Java** and
 **Minecraft** runtime rows, and a **Wallpaper cache** row. Background music starts muted by default; the music,

@@ -53,7 +53,11 @@
               <small>Keep your world data in sync.</small>
             </div>
             <div class="java-actions">
-              <button class="pill-btn" type="button" data-cloud-sync>Sync</button>
+              ${
+                FCRAFT.github?.token
+                  ? `<span class="sync-enabled"><i aria-hidden="true"></i>Cloud sync enabled</span>`
+                  : `<button class="pill-btn" type="button" data-cloud-sync>Sync</button>`
+              }
             </div>
           </div>
 

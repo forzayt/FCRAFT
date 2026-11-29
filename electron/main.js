@@ -362,14 +362,26 @@ async function validateGithubToken(token) {
 
 async function persistToken(token) {
   try {
-    if (!safeStorage.isEncryptionAvailable()) return false
-    const encrypted = safeStorage.encryptString(token).toString('base64')
+    if (!(await safeStorage.isAsyncEncryptionAvailable())) return false
+    const encrypted = await safeStorage.encryptStringAsync(token)
     await fs.promises.mkdir(AUTH_DIR, { recursive: true })
-    await fs.promises.writeFile(AUTH_FILE, encrypted, 'utf8')
+    await fs.promises.writeFile(AUTH_FILE, encrypted.toString('base64'), 'utf8')
     return true
   } catch {
     return false
   }
+}
+
+async function decryptStoredToken(raw) {
+  const encrypted = Buffer.from(raw, 'base64')
+  let decoded = await safeStorage.decryptStringAsync(encrypted)
+
+  if (decoded.shouldReEncrypt) {
+    decoded = await safeStorage.decryptStringAsync(encrypted)
+    await persistToken(decoded.result)
+  }
+
+  return decoded.result
 }
 
 async function loadStoredToken() {
@@ -377,9 +389,9 @@ async function loadStoredToken() {
     const raw = (await fs.promises.readFile(AUTH_FILE, 'utf8')).trim()
     if (!raw) return null
 
-    if (safeStorage.isEncryptionAvailable()) {
+    if (await safeStorage.isAsyncEncryptionAvailable()) {
       try {
-        return safeStorage.decryptString(Buffer.from(raw, 'base64'))
+        return await decryptStoredToken(raw)
       } catch {
         return null
       }
