@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, protocol, shell, nativeImage } = require('electron')
+const { app, BrowserWindow, Menu, ipcMain, protocol, shell, nativeImage, dialog } = require('electron')
 const { execFile, spawn } = require('node:child_process')
 const crypto = require('node:crypto')
 const dns = require('node:dns')
@@ -1448,6 +1448,24 @@ ipcMain.handle('screenshots:get', async (_event, value) => {
   const image = nativeImage.createFromPath(filePath)
   if (image.isEmpty()) throw new Error('Screenshot could not be read.')
   return image.toDataURL()
+})
+
+ipcMain.handle('screenshots:download', async (event, value) => {
+  const source = screenshotPath(value)
+  if (!source) throw new Error('Invalid screenshot name.')
+
+  const result = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+    title: 'Save screenshot',
+    defaultPath: path.basename(source),
+    filters: [
+      { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] },
+      { name: 'All Files', extensions: ['*'] }
+    ]
+  })
+
+  if (result.canceled || !result.filePath) return false
+  await fs.promises.copyFile(source, result.filePath)
+  return true
 })
 
 ipcMain.handle('app:info', () => ({

@@ -48,8 +48,9 @@ removes a save after confirmation.
 The **Screenshots** page below Worlds shows PNG/JPG/WebP images from
 `<userData>/minecraft/game/screenshots`, newest first. It refreshes
 automatically as Minecraft saves new screenshots, and clicking a thumbnail
-opens a full-size preview. A hint on the page reminds you to press **F2**
-in game to capture one.
+opens a full-size preview. Each card has a download button that saves the
+original file through a save dialog. A hint on the page reminds you to press
+**F2** in game to capture one.
 
 ## Login
 

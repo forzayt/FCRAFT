@@ -88,10 +88,15 @@
         const items = api ? await api.list() : []
         grid.innerHTML = items
           .map(
-            (item) => `<button class="screenshot-card" type="button" data-shot="${escapeHtml(item.name)}" aria-label="View ${escapeHtml(item.name)}">
-              <img src="${item.thumb}" alt="${escapeHtml(item.name)}" />
-              <span>${escapeHtml(item.name)}</span>
-            </button>`
+            (item) => `<article class="screenshot-card">
+              <button class="screenshot-open" type="button" data-shot="${escapeHtml(item.name)}" aria-label="View ${escapeHtml(item.name)}">
+                <img src="${item.thumb}" alt="${escapeHtml(item.name)}" />
+                <span>${escapeHtml(item.name)}</span>
+              </button>
+              <button class="screenshot-download" type="button" data-download="${escapeHtml(item.name)}" aria-label="Download ${escapeHtml(item.name)}">
+                ${icon('download', 'ico ico--nav')}
+              </button>
+            </article>`
           )
           .join('')
         empty.hidden = items.length !== 0
@@ -107,7 +112,27 @@
         })
       }
 
-      grid.addEventListener('click', (event) => {
+      grid.addEventListener('click', async (event) => {
+        const download = event.target.closest('[data-download]')
+        if (download) {
+          if (!api?.download) {
+            FCRAFT.toast.error('Download is unavailable in this window.')
+            return
+          }
+
+          const name = download.dataset.download
+          download.disabled = true
+
+          try {
+            if (await api.download(name)) FCRAFT.toast.success(`Saved ${name}.`)
+          } catch (error) {
+            FCRAFT.toast.error(error.message || 'Could not download the screenshot.')
+          } finally {
+            download.disabled = false
+          }
+          return
+        }
+
         const card = event.target.closest('[data-shot]')
         if (!card) return
         openPreview(card.dataset.shot)

@@ -256,18 +256,26 @@
 }
 
 .screenshot-card {
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: rgba(18, 14, 26, 0.55);
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.screenshot-open {
+  display: block;
+  width: 100%;
+  border: 0;
   padding: 0;
+  background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    transform 0.15s ease;
 }
 
 .screenshot-card:hover {
@@ -291,6 +299,36 @@
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.screenshot-download {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  background: rgba(8, 5, 14, 0.78);
+  color: #e9e2f5;
+  opacity: 0.85;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.screenshot-download:hover {
+  background: rgba(139, 92, 246, 0.85);
+  color: #fff;
+  opacity: 1;
+}
+
+.screenshot-download:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 .shot-overlay {

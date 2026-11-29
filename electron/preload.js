@@ -59,6 +59,7 @@ contextBridge.exposeInMainWorld('fcraft', {
   screenshots: {
     list: () => ipcRenderer.invoke('screenshots:list'),
     get: (name) => ipcRenderer.invoke('screenshots:get', name),
+    download: (name) => ipcRenderer.invoke('screenshots:download', name),
     onChange: (callback) => {
       const listener = () => callback()
       ipcRenderer.on('screenshots:changed', listener)
