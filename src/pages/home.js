@@ -74,8 +74,7 @@
           <p class="hero-tagline">Join the ultimate Minecraft experience!</p>
           <p class="hero-copy">Explore, build, and play with your friends on our amazing community server.</p>
           <div class="hero-actions">
-            <button class="btn btn-primary" type="button">${icon('play', 'ico ico--btn')}Play Now</button>
-            <button class="btn btn-ghost" type="button">${icon('sliders', 'ico ico--btn')}Server Settings</button>
+            <button class="btn btn-primary" type="button" data-play>${icon('play', 'ico ico--btn')}Play Now</button>
           </div>
         </div>
 
@@ -84,6 +83,13 @@
     },
 
     mount(root) {
+      const play = root.querySelector('[data-play]')
+      if (play) {
+        play.addEventListener('click', () => {
+          location.hash = '#/worlds'
+        })
+      }
+
       if (closeProfileMenu) {
         document.removeEventListener('click', closeProfileMenu)
         closeProfileMenu = null

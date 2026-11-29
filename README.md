@@ -30,10 +30,10 @@ paths, media streaming and the preload bridge behave like a normal origin.
 - `src/main.js` — bootstrap: restores the saved user or shows login, then starts
   the launcher + router
 - `src/core.js` — the `FCRAFT` namespace shared by all renderer scripts
-- `src/router.js` — hash router (`#/home`, `#/servers`, `#/mods`, …)
+- `src/router.js` — hash router (`#/home`, `#/worlds`, `#/settings`, …)
 - `src/components/` — `icons`, `avatar`, `wordmark`, `switch`, `page`,
   `sidebar`, `titlebar`, `audio`, `background`
-- `src/pages/` — `home`, `servers`, `mods`, `settings`, `about`
+- `src/pages/` — `home`, `worlds`, `settings`, `about`
 - `src/pages/login/` — `login.js` + `login.css` (username-only entry screen)
 - `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
 
