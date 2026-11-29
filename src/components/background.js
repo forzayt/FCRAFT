@@ -1,14 +1,14 @@
 (function () {
   const KEY = 'fcraft.bgTransparency'
-  const DEFAULT = 0 // no dimming by default
+  const DEFAULT = 100 // fully transparent by default
 
   function clamp(value) {
     return Math.min(100, Math.max(0, Number(value) || 0))
   }
 
   function alphaFor(value) {
-    // 0 -> no overlay, 100 -> dark .9 overlay.
-    return ((0.9 * clamp(value)) / 100).toFixed(3)
+    // 100% transparent -> no overlay, 0% -> dark .9 overlay.
+    return (0.9 * (1 - clamp(value) / 100)).toFixed(3)
   }
 
   FCRAFT.background = {

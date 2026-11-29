@@ -67,7 +67,7 @@
           <div class="row-card">
             <div class="grow">
               <strong>Background transparency</strong>
-              <small data-bg-label>${FCRAFT.background.get()}% overlay</small>
+              <small data-bg-label>${FCRAFT.background.get()}% transparent</small>
             </div>
             <input class="range" type="range" min="0" max="100" value="${FCRAFT.background.get()}" data-bg-transparency />
           </div>
@@ -128,7 +128,7 @@
       if (bgRange && bgLabel) {
         bgRange.addEventListener('input', () => {
           const value = FCRAFT.background.set(bgRange.value)
-          bgLabel.textContent = `${value}% overlay`
+          bgLabel.textContent = `${value}% transparent`
         })
       }
 
