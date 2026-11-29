@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('fcraft', {
   java: {
     check: () => ipcRenderer.invoke('java:check'),
     install: () => ipcRenderer.invoke('java:install'),
+    uninstall: () => ipcRenderer.invoke('java:uninstall'),
     onProgress: (callback) => {
       const listener = (_event, data) => callback(data)
       ipcRenderer.on('java:progress', listener)

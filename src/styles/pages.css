@@ -186,8 +186,12 @@
 
 /* ---- Java runtime --------------------------------------------------- */
 
-.java-row .grow {
-  max-width: 420px;
+.java-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
 }
 
 .java-ready {
@@ -203,6 +207,17 @@
 .pill-btn:disabled {
   cursor: default;
   opacity: 0.55;
+}
+
+.pill-btn--danger {
+  border-color: rgba(248, 113, 113, 0.28);
+  background: rgba(220, 38, 38, 0.12);
+  color: #fca5a5;
+}
+
+.pill-btn--danger:hover {
+  background: rgba(220, 38, 38, 0.22);
+  color: #fecaca;
 }
 
 .java-progress {
@@ -231,7 +246,7 @@
 
 .java-progress-meta {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
   margin-top: 7px;
   font-size: 10.5px;

@@ -43,8 +43,11 @@
                 </div>
               </div>
             </div>
-            <button class="pill-btn" type="button" data-java-install hidden>Install Java</button>
-            <span class="java-ready" data-java-ready hidden>Ready</span>
+            <div class="java-actions">
+              <button class="pill-btn" type="button" data-java-install hidden>Install Java</button>
+              <span class="java-ready" data-java-ready hidden>Ready</span>
+              <button class="pill-btn pill-btn--danger" type="button" data-java-uninstall hidden>Uninstall</button>
+            </div>
           </div>
         </div>`
       })
@@ -79,6 +82,7 @@
       const javaStatus = root.querySelector('[data-java-status]')
       const javaButton = root.querySelector('[data-java-install]')
       const javaReady = root.querySelector('[data-java-ready]')
+      const javaUninstall = root.querySelector('[data-java-uninstall]')
       const javaProgress = root.querySelector('[data-java-progress]')
       const javaFill = root.querySelector('[data-java-fill]')
       const javaStage = root.querySelector('[data-java-stage]')
@@ -90,12 +94,15 @@
           javaStatus.textContent = api ? 'Not installed' : 'Java check unavailable'
           javaButton.hidden = !api
           javaReady.hidden = true
+          javaUninstall.hidden = true
           return
         }
 
         javaStatus.textContent = `Installed · ${info.version || 'Java'}`
         javaButton.hidden = true
         javaReady.hidden = false
+        // Only the launcher-managed copy can be removed from here.
+        javaUninstall.hidden = info.source !== 'launcher'
       }
 
       if (api) {
@@ -141,6 +148,53 @@
             unsubscribeJava = null
           }
         }
+      })
+
+      javaUninstall.addEventListener('click', () => {
+        const overlay = document.createElement('div')
+        overlay.className = 'confirm-overlay'
+        overlay.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="java-uninstall-title">
+          <h3 id="java-uninstall-title">Uninstall Java?</h3>
+          <p>This removes the Java runtime installed by the launcher. You can install it again any time.</p>
+          <div class="confirm-actions">
+            <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
+            <button class="btn btn-danger" type="button" data-confirm>Uninstall</button>
+          </div>
+        </div>`
+        document.body.appendChild(overlay)
+
+        const cleanup = () => {
+          document.removeEventListener('keydown', onKey)
+          overlay.remove()
+        }
+        const onKey = (event) => {
+          if (event.key === 'Escape') cleanup()
+        }
+        document.addEventListener('keydown', onKey)
+
+        overlay.querySelector('[data-cancel]').addEventListener('click', cleanup)
+        overlay.querySelector('[data-cancel]').focus()
+        overlay.addEventListener('click', (event) => {
+          if (event.target === overlay) cleanup()
+        })
+        overlay.querySelector('[data-confirm]').addEventListener('click', async () => {
+          cleanup()
+
+          javaUninstall.disabled = true
+          javaReady.hidden = true
+          javaStatus.textContent = 'Uninstalling Java…'
+
+          try {
+            await api.uninstall()
+            showJava(await api.check())
+          } catch (error) {
+            javaStatus.textContent = `Uninstall failed: ${error.message || error}`
+            javaReady.hidden = false
+            javaUninstall.hidden = false
+          } finally {
+            javaUninstall.disabled = false
+          }
+        })
       })
     }
   }

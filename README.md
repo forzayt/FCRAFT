@@ -51,7 +51,9 @@ are restored on the next launch.
 If Java is missing, **Install Java** downloads and unpacks a Temurin 21 JRE
 inside `<userData>/java` entirely from the launcher (with a live progress bar);
 no browser is opened. The installed runtime is recorded in
-`<userData>/java/installed.json` and reused on later launches.
+`<userData>/java/installed.json` and reused on later launches. **Uninstall**
+removes that launcher-managed copy after confirmation; system Java is never
+touched.
 
 Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for
 confirmation, deletes the JSON file and reloads into the login screen.

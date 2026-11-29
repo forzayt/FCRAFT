@@ -421,8 +421,15 @@ async function doInstallJava(sender) {
   return { installed: true, version: version || '21', path: exe, source: 'launcher' }
 }
 
+async function uninstallJava() {
+  const { dir } = javaPaths()
+  await fs.promises.rm(dir, { recursive: true, force: true })
+  return true
+}
+
 ipcMain.handle('java:check', () => checkJava())
 ipcMain.handle('java:install', (event) => installJava(event.sender))
+ipcMain.handle('java:uninstall', () => uninstallJava())
 
 ipcMain.handle('app:info', () => ({
   name: app.getName(),
