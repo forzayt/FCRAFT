@@ -663,6 +663,14 @@ ipcMain.handle('worlds:create', async (_event, value) => {
   return name
 })
 
+ipcMain.handle('worlds:delete', async (_event, value) => {
+  const name = validWorldName(value)
+  if (!name) throw new Error('Enter a valid world name.')
+
+  await fs.promises.rm(path.join(WORLDS_DIR, name), { recursive: true, force: true })
+  return name
+})
+
 ipcMain.handle('app:info', () => ({
   name: app.getName(),
   version: app.getVersion(),

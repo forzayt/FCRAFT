@@ -29,7 +29,8 @@ contextBridge.exposeInMainWorld('fcraft', {
   },
   worlds: {
     list: () => ipcRenderer.invoke('worlds:list'),
-    create: (name) => ipcRenderer.invoke('worlds:create', name)
+    create: (name) => ipcRenderer.invoke('worlds:create', name),
+    remove: (name) => ipcRenderer.invoke('worlds:delete', name)
   },
   win: {
     minimize: () => ipcRenderer.invoke('window:minimize'),

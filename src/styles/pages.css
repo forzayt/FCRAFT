@@ -52,11 +52,27 @@
   text-align: center;
 }
 
-.worlds-error {
-  margin: 14px 0 0;
-  font-size: 12.5px;
+.world-delete {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.world-delete:hover {
+  background: rgba(220, 38, 38, 0.16);
   color: #fca5a5;
-  text-align: right;
+}
+
+.world-delete:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 .text-input {

@@ -39,7 +39,8 @@ paths, media streaming and the preload bridge behave like a normal origin.
 
 Worlds are local folders under `worlds/` at the project root (gitignored). The
 Worlds page lists them and **Add world** prompts for a name and creates the
-folder there. Errors such as duplicate names appear as an in-app toast.
+folder there. Each row has a delete button with confirmation. Errors such as
+duplicate names appear as an in-app toast.
 
 ## Login
 

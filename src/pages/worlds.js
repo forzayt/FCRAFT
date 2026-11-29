@@ -50,6 +50,39 @@
     })
   }
 
+  function confirmDelete(name) {
+    return new Promise((resolve) => {
+      const overlay = document.createElement('div')
+      overlay.className = 'confirm-overlay'
+      overlay.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="world-delete-title">
+        <h3 id="world-delete-title">Delete world?</h3>
+        <p>This permanently deletes the folder <strong>${escapeHtml(name)}</strong> and everything inside it.</p>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
+          <button class="btn btn-danger" type="button" data-confirm>Delete</button>
+        </div>
+      </div>`
+      document.body.appendChild(overlay)
+
+      const finish = (value) => {
+        document.removeEventListener('keydown', onKey)
+        overlay.remove()
+        resolve(value)
+      }
+      const onKey = (event) => {
+        if (event.key === 'Escape') finish(false)
+      }
+
+      document.addEventListener('keydown', onKey)
+      overlay.querySelector('[data-cancel]').addEventListener('click', () => finish(false))
+      overlay.querySelector('[data-cancel]').focus()
+      overlay.querySelector('[data-confirm]').addEventListener('click', () => finish(true))
+      overlay.addEventListener('click', (event) => {
+        if (event.target === overlay) finish(false)
+      })
+    })
+  }
+
   FCRAFT.pages.worlds = {
     id: 'worlds',
     label: 'Worlds',
@@ -83,6 +116,9 @@
               <div class="grow">
                 <strong>${escapeHtml(name)}</strong>
               </div>
+              <button class="world-delete" type="button" data-delete="${escapeHtml(name)}" aria-label="Delete ${escapeHtml(name)}">
+                ${icon('trash', 'ico ico--nav')}
+              </button>
             </article>`
           )
           .join('')
@@ -108,6 +144,24 @@
           FCRAFT.toast.error(error.message || 'Could not create the world.')
         } finally {
           addButton.disabled = false
+        }
+      })
+
+      listEl.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-delete]')
+        if (!button || !api) return
+
+        const name = button.dataset.delete
+        if (!(await confirmDelete(name))) return
+
+        button.disabled = true
+        try {
+          await api.remove(name)
+          await load()
+          FCRAFT.toast.success(`World "${name}" deleted.`)
+        } catch (error) {
+          FCRAFT.toast.error(error.message || 'Could not delete the world.')
+          button.disabled = false
         }
       })
 
