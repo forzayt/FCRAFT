@@ -1,5 +1,5 @@
 const { app, BrowserWindow, Menu, ipcMain, protocol, shell } = require('electron')
-const { execFile } = require('node:child_process')
+const { execFile, spawn } = require('node:child_process')
 const crypto = require('node:crypto')
 const dns = require('node:dns')
 // Some networks resolve Mojang/Adoptium to IPv6 addresses that time out.
@@ -20,8 +20,8 @@ const userPaths = () => {
   return { dir, file: path.join(dir, 'user.json') }
 }
 
-const JAVA_URL =
-  'https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jre/hotspot/normal/eclipse'
+const javaUrl = (major = 25) =>
+  `https://api.adoptium.net/v3/binary/latest/${major}/ga/windows/x64/jre/hotspot/normal/eclipse`
 const javaPaths = () => {
   const dir = path.join(app.getPath('userData'), 'java')
   return {
@@ -378,7 +378,7 @@ async function checkJava() {
       const version = await javaVersion(saved.path)
       return {
         installed: true,
-        version: version || saved.version || '21',
+        version: version || saved.version || '25',
         path: saved.path,
         source: 'launcher'
       }
@@ -427,25 +427,28 @@ function javaProgress(sender, percent, stage, detail) {
 
 let javaInstallPromise = null
 
-async function installJava(sender) {
+async function installJava(sender, major = 25) {
   if (javaInstallPromise) return javaInstallPromise
 
-  javaInstallPromise = doInstallJava(sender).finally(() => {
+  javaInstallPromise = doInstallJava(sender, major).finally(() => {
     javaInstallPromise = null
   })
   return javaInstallPromise
 }
 
-async function doInstallJava(sender) {
+async function doInstallJava(sender, major = 25) {
   if (process.platform !== 'win32') {
     throw new Error('Automatic Java installation is only available on Windows.')
   }
 
   const { dir, zip, info } = javaPaths()
+  // Replace the launcher-managed runtime so an old major version cannot be
+  // picked up first when the new one is extracted.
+  await fs.promises.rm(dir, { recursive: true, force: true })
   await fs.promises.mkdir(dir, { recursive: true })
-  javaProgress(sender, 2, 'Downloading Java', 'Fetching Temurin 21 JRE')
+  javaProgress(sender, 2, 'Downloading Java', `Fetching Temurin ${major} JRE`)
 
-  const response = await fetch(JAVA_URL)
+  const response = await fetch(javaUrl(major))
   if (!response.ok) throw new Error(`Download failed (${response.status})`)
   if (!response.body) throw new Error('Empty download response')
 
@@ -500,15 +503,15 @@ async function doInstallJava(sender) {
   await fs.promises.writeFile(
     info,
     JSON.stringify(
-      { path: exe, version: version || '21', installedAt: new Date().toISOString() },
+      { path: exe, version: version || String(major), installedAt: new Date().toISOString() },
       null,
       2
     )
   )
   await fs.promises.rm(zip, { force: true })
 
-  javaProgress(sender, 100, 'Java installed', version || 'Temurin 21')
-  return { installed: true, version: version || '21', path: exe, source: 'launcher' }
+  javaProgress(sender, 100, 'Java installed', version || `Temurin ${major}`)
+  return { installed: true, version: version || String(major), path: exe, source: 'launcher' }
 }
 
 async function uninstallJava(sender) {
@@ -696,6 +699,473 @@ async function uninstallMinecraft(sender, target) {
 ipcMain.handle('minecraft:check', () => checkMinecraft())
 ipcMain.handle('minecraft:install', (event) => installMinecraft(event.sender))
 ipcMain.handle('minecraft:uninstall', (event, info) => uninstallMinecraft(event.sender, info))
+
+// ---- game launch --------------------------------------------------------
+
+const GAME_OS =
+  process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'osx' : 'linux'
+const GAME_ARCH = { x64: 'x86_64', ia32: 'x86', arm64: 'arm64' }[process.arch] || process.arch
+
+function gamePaths(version) {
+  const { dir } = minecraftPaths()
+  const gameDir = path.join(dir, 'game')
+  return {
+    gameDir,
+    saves: path.join(gameDir, 'saves'),
+    libraries: path.join(dir, 'libraries'),
+    natives: path.join(dir, 'natives', version),
+    assets: path.join(dir, 'assets'),
+    indexes: path.join(dir, 'assets', 'indexes'),
+    objects: path.join(dir, 'assets', 'objects')
+  }
+}
+
+function gameProgress(sender, percent, stage, detail) {
+  try {
+    sender.send('game:progress', { percent, stage, detail })
+  } catch {
+    // The window may have closed during a launch.
+  }
+}
+
+function allowedByRules(rules) {
+  if (!rules || !rules.length) return true
+
+  let allowed = false
+  for (const rule of rules) {
+    const os = rule.os
+    let matches = true
+
+    if (os) {
+      if (os.name && os.name !== GAME_OS) matches = false
+      if (os.arch && os.arch !== GAME_ARCH) matches = false
+      if (os.version) {
+        const systemVersion = process.getSystemVersion ? process.getSystemVersion() : ''
+        if (!new RegExp(os.version).test(systemVersion)) matches = false
+      }
+    }
+
+    if (matches) allowed = rule.action === 'allow'
+  }
+
+  return allowed
+}
+
+const fillVars = (value, vars) =>
+  String(value).replace(/\$\{([^}]+)\}/g, (_match, key) => vars[key] ?? '')
+
+function flattenArgs(entries, vars) {
+  const result = []
+  if (!Array.isArray(entries)) return result
+
+  for (const entry of entries) {
+    if (typeof entry === 'string') {
+      result.push(fillVars(entry, vars))
+      continue
+    }
+    if (!allowedByRules(entry.rules)) continue
+
+    if (typeof entry.value === 'string') result.push(fillVars(entry.value, vars))
+    else if (Array.isArray(entry.value))
+      entry.value.forEach((value) => result.push(fillVars(value, vars)))
+  }
+
+  return result
+}
+
+async function fileMatches(target, size, sha1) {
+  try {
+    const stat = await fs.promises.stat(target)
+    if (!stat.isFile()) return false
+    if (size && stat.size !== size) return false
+    if (!sha1) return true
+
+    const hash = crypto.createHash('sha1')
+    for await (const chunk of fs.createReadStream(target)) hash.update(chunk)
+    return hash.digest('hex') === sha1
+  } catch {
+    return false
+  }
+}
+
+async function downloadFile(url, target, options = {}) {
+  if (await fileMatches(target, options.size, options.sha1)) return false
+
+  await fs.promises.mkdir(path.dirname(target), { recursive: true })
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Download failed (${response.status}): ${url}`)
+  if (!response.body) throw new Error(`Empty download response: ${url}`)
+
+  const partial = `${target}.part`
+  const writer = fs.createWriteStream(partial)
+  const hash = options.sha1 ? crypto.createHash('sha1') : null
+  let received = 0
+
+  await new Promise((resolve, reject) => {
+    const stream = Readable.fromWeb(response.body)
+    stream.on('data', (chunk) => {
+      received += chunk.length
+      if (hash) hash.update(chunk)
+    })
+    stream.on('error', reject)
+    writer.on('error', reject)
+    writer.on('finish', resolve)
+    stream.pipe(writer)
+  })
+
+  if (options.size && received !== options.size) {
+    await fs.promises.rm(partial, { force: true })
+    throw new Error(`Incomplete download: ${path.basename(target)}`)
+  }
+  if (hash && hash.digest('hex') !== options.sha1) {
+    await fs.promises.rm(partial, { force: true })
+    throw new Error(`Checksum mismatch: ${path.basename(target)}`)
+  }
+
+  await fs.promises.rename(partial, target)
+  return true
+}
+
+async function runPool(items, limit, worker) {
+  let index = 0
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (index < items.length) {
+        const item = items[index++]
+        await worker(item)
+      }
+    })
+  )
+}
+
+const psQuote = (value) => `'${String(value).replace(/'/g, "''")}'`
+
+async function copyNativeFiles(from, to) {
+  const entries = await fs.promises.readdir(from, { withFileTypes: true })
+
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      if (entry.name === 'META-INF') continue
+      const nextFrom = path.join(from, entry.name)
+      const nextTo = path.join(to, entry.name)
+      await fs.promises.mkdir(nextTo, { recursive: true })
+      await copyNativeFiles(nextFrom, nextTo)
+    } else if (entry.isFile() && !entry.name.endsWith('.sha1')) {
+      await fs.promises.copyFile(path.join(from, entry.name), path.join(to, entry.name))
+    }
+  }
+}
+
+async function extractNativeJar(jar, nativesDir) {
+  const marker = path.join(nativesDir, `${path.basename(jar, '.jar')}.ok`)
+  if (fs.existsSync(marker)) return
+
+  await fs.promises.mkdir(nativesDir, { recursive: true })
+  const temp = path.join(nativesDir, `.tmp-${crypto.randomUUID()}`)
+  const zip = path.join(temp, 'native.zip')
+  const out = path.join(temp, 'out')
+  await fs.promises.mkdir(temp, { recursive: true })
+  await fs.promises.copyFile(jar, zip)
+
+  const command = `Expand-Archive -LiteralPath ${psQuote(zip)} -DestinationPath ${psQuote(out)} -Force`
+  await new Promise((resolve, reject) => {
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-Command', command],
+      { windowsHide: true, timeout: 120000 },
+      (error, _stdout, stderr) => {
+        if (error) reject(new Error(stderr || error.message))
+        else resolve()
+      }
+    )
+  })
+
+  // Newer versions look in <natives>/java via -Djava.library.path; older ones
+  // use the root. Populating both keeps either layout working.
+  await copyNativeFiles(out, nativesDir)
+  await copyNativeFiles(out, path.join(nativesDir, 'java'))
+  await fs.promises.mkdir(path.join(nativesDir, 'jna'), { recursive: true })
+  await fs.promises.mkdir(path.join(nativesDir, 'lwjgl'), { recursive: true })
+  await fs.promises.mkdir(path.join(nativesDir, 'netty'), { recursive: true })
+  await fs.promises.rm(temp, { recursive: true, force: true })
+  await fs.promises.writeFile(marker, 'ok')
+}
+
+async function getVersionMeta(version) {
+  const { versions } = minecraftPaths()
+  const cached = path.join(versions, version, 'version.json')
+
+  try {
+    return JSON.parse(await fs.promises.readFile(cached, 'utf8'))
+  } catch {
+    // Fetch a fresh copy below.
+  }
+
+  if (process.platform === 'win32' && process.env.APPDATA) {
+    try {
+      const system = path.join(
+        process.env.APPDATA,
+        '.minecraft',
+        'versions',
+        version,
+        `${version}.json`
+      )
+      return JSON.parse(await fs.promises.readFile(system, 'utf8'))
+    } catch {
+      // Not a system install with a local version file.
+    }
+  }
+
+  const manifestResponse = await fetch(MINECRAFT_MANIFEST_URL)
+  if (!manifestResponse.ok) throw new Error(`Version list failed (${manifestResponse.status})`)
+  const manifest = await manifestResponse.json()
+  const entry = manifest?.versions?.find((item) => item.id === version)
+  if (!entry) throw new Error(`Minecraft ${version} is not available.`)
+
+  const metaResponse = await fetch(entry.url)
+  if (!metaResponse.ok) throw new Error(`Version info failed (${metaResponse.status})`)
+  const meta = await metaResponse.json()
+
+  await fs.promises.mkdir(path.dirname(cached), { recursive: true })
+  await fs.promises.writeFile(cached, JSON.stringify(meta))
+  return meta
+}
+
+async function ensureGameFiles(sender, meta, version, paths) {
+  const libraries = (meta.libraries || []).filter((library) => allowedByRules(library.rules))
+  const nativeJars = []
+  let done = 0
+
+  const libraryTotal = Math.max(1, libraries.length)
+  gameProgress(sender, 6, 'Downloading libraries', `0/${libraries.length}`)
+  await runPool(libraries, 8, async (library) => {
+    const artifact = library.downloads?.artifact
+    if (artifact?.path && artifact.url) {
+      await downloadFile(artifact.url, path.join(paths.libraries, artifact.path), {
+        size: artifact.size,
+        sha1: artifact.sha1
+      })
+    }
+
+    const classifiers = library.downloads?.classifiers
+    if (classifiers) {
+      const key =
+        (library.natives && library.natives[GAME_OS]) ||
+        Object.keys(classifiers).find((name) => name.startsWith(`natives-${GAME_OS}`))
+
+      if (key && classifiers[key]) {
+        const jar = path.join(paths.libraries, classifiers[key].path)
+        await downloadFile(classifiers[key].url, jar, {
+          size: classifiers[key].size,
+          sha1: classifiers[key].sha1
+        })
+        nativeJars.push(jar)
+      }
+    }
+
+    done += 1
+    if (done % 5 === 0 || done === libraries.length) {
+      gameProgress(sender, 6 + Math.round((done / libraryTotal) * 12), 'Downloading libraries', `${done}/${libraries.length}`)
+    }
+  })
+
+  if (nativeJars.length) {
+    for (let i = 0; i < nativeJars.length; i += 1) {
+      await extractNativeJar(nativeJars[i], paths.natives)
+      gameProgress(sender, 18 + Math.round(((i + 1) / nativeJars.length) * 10), 'Preparing natives', `${i + 1}/${nativeJars.length}`)
+    }
+  }
+
+  const assetIndex = meta.assetIndex
+  if (assetIndex?.url) {
+    const indexPath = path.join(paths.indexes, `${assetIndex.id}.json`)
+    await downloadFile(assetIndex.url, indexPath, {
+      size: assetIndex.size,
+      sha1: assetIndex.sha1
+    })
+
+    const index = JSON.parse(await fs.promises.readFile(indexPath, 'utf8'))
+    const objects = Object.entries(index.objects || {})
+    const assetTotal = Math.max(1, objects.length)
+    let assetDone = 0
+    let lastUpdate = 0
+
+    gameProgress(sender, 30, 'Downloading assets', `${objects.length} files`)
+    await runPool(objects, 12, async ([, asset]) => {
+      const prefix = asset.hash.slice(0, 2)
+      await downloadFile(`https://resources.download.minecraft.net/${prefix}/${asset.hash}`, path.join(paths.objects, prefix, asset.hash), {
+        size: asset.size
+      })
+
+      assetDone += 1
+      const now = Date.now()
+      if (now - lastUpdate > 200 || assetDone === objects.length) {
+        lastUpdate = now
+        gameProgress(sender, 30 + Math.round((assetDone / assetTotal) * 55), 'Downloading assets', `${assetDone}/${objects.length}`)
+      }
+    })
+  }
+
+  return libraries
+    .map((library) => library.downloads?.artifact?.path)
+    .filter(Boolean)
+    .map((relative) => path.join(paths.libraries, relative))
+}
+
+async function linkWorld(version, name) {
+  const { saves } = gamePaths(version)
+  await fs.promises.mkdir(saves, { recursive: true })
+
+  const target = path.resolve(path.join(WORLDS_DIR, name))
+  const link = path.join(saves, name)
+  let stat = null
+
+  try {
+    stat = await fs.promises.lstat(link)
+  } catch {
+    // No existing link.
+  }
+
+  if (stat) {
+    if (stat.isSymbolicLink()) {
+      let current = null
+      try {
+        current = await fs.promises.realpath(link)
+      } catch {
+        // Broken link; replace it below.
+      }
+      if (current === target) return true
+      await fs.promises.unlink(link)
+    } else if (stat.isDirectory()) {
+      const entries = await fs.promises.readdir(link)
+      if (entries.length) return false
+      await fs.promises.rmdir(link)
+    } else {
+      await fs.promises.rm(link, { force: true })
+    }
+  }
+
+  await fs.promises.symlink(target, link, process.platform === 'win32' ? 'junction' : 'dir')
+  return true
+}
+
+function offlineUuid(username) {
+  const digest = crypto.createHash('md5').update(`OfflinePlayer:${username}`).digest()
+  digest[6] = (digest[6] & 0x0f) | 0x30
+  digest[8] = (digest[8] & 0x3f) | 0x80
+  const hex = digest.toString('hex')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+async function launchWorld(sender, value, playerName) {
+  const name = validWorldName(value)
+  if (!name) throw new Error('Enter a valid world name.')
+
+  const worldDir = path.join(WORLDS_DIR, name)
+  try {
+    const stat = await fs.promises.stat(worldDir)
+    if (!stat.isDirectory()) throw new Error('Not a folder')
+  } catch {
+    throw new Error(`World "${name}" was not found.`)
+  }
+
+  gameProgress(sender, 1, 'Checking runtime', 'Java and Minecraft')
+  const mc = await checkMinecraft()
+  if (!mc.installed) throw new Error('Minecraft is not installed. Install it from Settings first.')
+
+  const meta = await getVersionMeta(mc.version)
+  const requiredJava = Number(meta.javaVersion?.majorVersion) || 8
+  let java = await checkJava()
+  const javaMajor = parseInt(String(java.version || '0'), 10) || 0
+
+  if (!java.installed || javaMajor < requiredJava) {
+    gameProgress(sender, 2, 'Updating Java', `Minecraft ${mc.version} needs Java ${requiredJava}`)
+    java = await installJava(sender, Math.max(requiredJava, 21))
+  }
+
+  const paths = gamePaths(mc.version)
+  await fs.promises.mkdir(paths.gameDir, { recursive: true })
+
+  const libraryJars = await ensureGameFiles(sender, meta, mc.version, paths)
+
+  gameProgress(sender, 90, 'Preparing world', name)
+  const linked = await linkWorld(mc.version, name)
+  if (!linked) throw new Error(`Could not attach "${name}" to the game directory.`)
+
+  const player = String(playerName || 'Player').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'Player'
+  const classpath = [mc.path, ...libraryJars].join(path.delimiter)
+  const vars = {
+    natives_directory: paths.natives,
+    library_directory: paths.libraries,
+    launcher_name: 'FCRAFT',
+    launcher_version: app.getVersion(),
+    classpath,
+    version_name: mc.version,
+    game_directory: paths.gameDir,
+    assets_root: paths.assets,
+    assets_index_name: meta.assetIndex?.id || mc.version,
+    auth_player_name: player,
+    auth_uuid: offlineUuid(player),
+    auth_access_token: '0',
+    auth_xuid: '0',
+    clientid: 'fcraft-launcher',
+    version_type: 'FCRAFT'
+  }
+
+  const jvmArgs = flattenArgs(meta.arguments?.jvm, vars)
+  if (!jvmArgs.some((arg) => arg === '-cp' || arg.startsWith('-Djava.class.path='))) {
+    jvmArgs.push('-cp', classpath)
+  }
+
+  const hasSave = fs.existsSync(path.join(worldDir, 'level.dat'))
+  const supportsQuickPlay = JSON.stringify(meta.arguments?.game || '').includes(
+    '--quickPlaySingleplayer'
+  )
+  const gameArgs = [
+    '--username',
+    player,
+    '--version',
+    mc.version,
+    '--gameDir',
+    paths.gameDir,
+    '--assetsDir',
+    paths.assets,
+    '--assetIndex',
+    vars.assets_index_name,
+    '--uuid',
+    vars.auth_uuid,
+    '--accessToken',
+    '0',
+    '--userType',
+    'legacy',
+    '--versionType',
+    'FCRAFT'
+  ]
+
+  if (supportsQuickPlay && hasSave) gameArgs.push('--quickPlaySingleplayer', name)
+
+  gameProgress(sender, 98, 'Starting Minecraft', mc.version)
+  const child = spawn(
+    java.path,
+    [...jvmArgs, meta.mainClass || 'net.minecraft.client.main.Main', ...gameArgs],
+    {
+      cwd: paths.gameDir,
+      windowsHide: true,
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe']
+    }
+  )
+
+  child.stdout?.resume()
+  child.stderr?.resume()
+  child.on('error', () => {})
+  child.unref()
+
+  gameProgress(sender, 100, 'Minecraft launched', name)
+  return { version: mc.version, world: name, quickPlay: supportsQuickPlay && hasSave }
+}
+
+ipcMain.handle('game:launch', (event, name, player) => launchWorld(event.sender, name, player))
 
 // ---- wallpapers ---------------------------------------------------------
 

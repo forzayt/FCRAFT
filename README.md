@@ -63,7 +63,7 @@ progress ring, and downloads run one at a time. The **Wallpaper cache** row at
 the bottom of Settings shows the cache size, updates live as downloads finish,
 and can delete the cache after confirmation.
 
-If Java is missing, **Install Java** downloads and unpacks a Temurin 21 JRE
+If Java is missing, **Install Java** downloads and unpacks a Temurin 25 JRE
 inside `<userData>/java` entirely from the launcher (with a live progress bar);
 no browser is opened. The installed runtime is recorded in
 `<userData>/java/installed.json` and reused on later launches. **Uninstall**
@@ -78,6 +78,15 @@ any detected install: it removes the launcher-managed copy and, for a system
 install, only that version's folder under `%APPDATA%/.minecraft/versions`
 (saves, mods and other versions are untouched). Both removals show the same
 live progress bar as installation.
+
+Each world row has a play button. On first launch the launcher prepares the
+version's libraries, natives and asset index in `<userData>/minecraft`, then
+starts the game with the saved username. A junction links
+`worlds/<name>` to the game's `saves` folder, so edits stay in the project
+folder. Versions that support quick play open the world directly; the progress
+strip above the list shows download and startup stages. If the folder has no
+`level.dat`, Minecraft opens to the main menu so a new world can be created
+there. Java is upgraded automatically when a version needs a newer major.
 
 Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for
 confirmation, deletes the JSON file and reloads into the login screen.

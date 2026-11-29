@@ -27,6 +27,14 @@ contextBridge.exposeInMainWorld('fcraft', {
       return () => ipcRenderer.removeListener('minecraft:progress', listener)
     }
   },
+  game: {
+    launch: (world, player) => ipcRenderer.invoke('game:launch', world, player),
+    onProgress: (callback) => {
+      const listener = (_event, data) => callback(data)
+      ipcRenderer.on('game:progress', listener)
+      return () => ipcRenderer.removeListener('game:progress', listener)
+    }
+  },
   walls: {
     list: () => ipcRenderer.invoke('walls:list'),
     ensure: (url) => ipcRenderer.invoke('walls:ensure', url),

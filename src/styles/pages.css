@@ -171,6 +171,38 @@
   font-size: 12px;
 }
 
+.launch-progress {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 12px 14px;
+}
+
+.launch-progress-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.launch-progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--violet), #c084fc);
+  transition: width 0.2s ease;
+}
+
+.launch-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .btn:disabled {
   cursor: default;
   opacity: 0.55;
@@ -184,6 +216,7 @@
   text-align: center;
 }
 
+.world-play,
 .world-delete {
   display: grid;
   width: 34px;
@@ -197,11 +230,17 @@
     color 0.15s ease;
 }
 
+.world-play:hover {
+  background: rgba(139, 92, 246, 0.18);
+  color: #c4b5fd;
+}
+
 .world-delete:hover {
   background: rgba(220, 38, 38, 0.16);
   color: #fca5a5;
 }
 
+.world-play:disabled,
 .world-delete:disabled {
   cursor: default;
   opacity: 0.45;
