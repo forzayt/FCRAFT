@@ -306,6 +306,8 @@ async function writeUserRecord(record) {
 
 async function readUser() {
   const data = await readUserRecord()
+  if (data.loggedOut === true) return null
+
   return typeof data.username === 'string' && data.username.trim()
     ? { username: data.username }
     : null
@@ -318,6 +320,7 @@ async function saveUser(username) {
   const existing = await readUserRecord()
   const record = {
     username: name,
+    loggedOut: false,
     updatedAt: new Date().toISOString()
   }
   if (typeof existing.githubToken === 'string') record.githubToken = existing.githubToken
@@ -338,24 +341,31 @@ async function saveGithubToken(token) {
   if (typeof existing.username === 'string' && existing.username.trim()) {
     record.username = existing.username
   }
+  if (existing.loggedOut === true) record.loggedOut = true
 
   await writeUserRecord(record)
   return { saved: true }
 }
 
-async function clearUser() {
-  try {
-    await fs.promises.unlink(userPaths().file)
-  } catch {
-    // Already gone — nothing to clear.
+async function logoutUser() {
+  const existing = await readUserRecord()
+  const record = {
+    loggedOut: true,
+    updatedAt: new Date().toISOString()
   }
+  if (typeof existing.username === 'string' && existing.username.trim()) {
+    record.username = existing.username
+  }
+  if (typeof existing.githubToken === 'string') record.githubToken = existing.githubToken
+
+  await writeUserRecord(record)
   return true
 }
 
 ipcMain.handle('user:get', () => readUser())
 ipcMain.handle('user:save', (_event, username) => saveUser(username))
 ipcMain.handle('user:saveToken', (_event, token) => saveGithubToken(token))
-ipcMain.handle('user:clear', () => clearUser())
+ipcMain.handle('user:clear', () => logoutUser())
 
 // ---- Java runtime -------------------------------------------------------
 
