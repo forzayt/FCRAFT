@@ -622,6 +622,47 @@ ipcMain.handle('minecraft:check', () => checkMinecraft())
 ipcMain.handle('minecraft:install', (event) => installMinecraft(event.sender))
 ipcMain.handle('minecraft:uninstall', (event, info) => uninstallMinecraft(event.sender, info))
 
+// ---- local worlds -------------------------------------------------------
+
+const WORLDS_DIR = path.join(ROOT, 'worlds')
+
+function validWorldName(value) {
+  const name = String(value || '').trim()
+  if (!name || name.length > 48) return null
+  if (name === '.' || name === '..') return null
+  if (/[\\/:*?"<>|]/.test(name)) return null
+  return name
+}
+
+ipcMain.handle('worlds:list', async () => {
+  try {
+    await fs.promises.mkdir(WORLDS_DIR, { recursive: true })
+    const entries = await fs.promises.readdir(WORLDS_DIR, { withFileTypes: true })
+    return entries
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort((a, b) => a.localeCompare(b))
+  } catch {
+    return []
+  }
+})
+
+ipcMain.handle('worlds:create', async (_event, value) => {
+  const name = validWorldName(value)
+  if (!name) throw new Error('Enter a valid world name.')
+
+  await fs.promises.mkdir(WORLDS_DIR, { recursive: true })
+
+  try {
+    await fs.promises.mkdir(path.join(WORLDS_DIR, name))
+  } catch (error) {
+    if (error.code === 'EEXIST') throw new Error('A world with that name already exists.')
+    throw error
+  }
+
+  return name
+})
+
 ipcMain.handle('app:info', () => ({
   name: app.getName(),
   version: app.getVersion(),

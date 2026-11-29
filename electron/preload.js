@@ -27,6 +27,10 @@ contextBridge.exposeInMainWorld('fcraft', {
       return () => ipcRenderer.removeListener('minecraft:progress', listener)
     }
   },
+  worlds: {
+    list: () => ipcRenderer.invoke('worlds:list'),
+    create: (name) => ipcRenderer.invoke('worlds:create', name)
+  },
   win: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),

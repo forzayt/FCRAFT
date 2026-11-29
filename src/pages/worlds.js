@@ -1,11 +1,54 @@
 (function () {
   const { icon, pageShell } = FCRAFT
 
-  const worlds = [
-    { name: 'FCRAFT SMP', desc: 'Survival · 1.21 · EU', players: '128 / 200', ping: '24 ms' },
-    { name: 'Skyblock Isles', desc: 'Skyblock · 1.20 · NA', players: '76 / 150', ping: '48 ms' },
-    { name: 'Builders Hub', desc: 'Creative · 1.21 · EU', players: '12 / 100', ping: '31 ms' }
-  ]
+  const escapeHtml = (value) =>
+    String(value).replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[char])
+
+  function askWorldName() {
+    return new Promise((resolve) => {
+      const overlay = document.createElement('div')
+      overlay.className = 'confirm-overlay'
+      overlay.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="world-name-title">
+        <h3 id="world-name-title">New world</h3>
+        <p>Enter a name for the world folder.</p>
+        <input class="text-input" type="text" maxlength="48" placeholder="My world" data-world-name />
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
+          <button class="btn btn-primary" type="button" data-create>Create</button>
+        </div>
+      </div>`
+      document.body.appendChild(overlay)
+
+      const input = overlay.querySelector('[data-world-name]')
+      const finish = (value) => {
+        document.removeEventListener('keydown', onKey)
+        overlay.remove()
+        resolve(value)
+      }
+      const confirm = () => {
+        const name = input.value.trim()
+        finish(name || null)
+      }
+      const onKey = (event) => {
+        if (event.key === 'Escape') finish(null)
+        if (event.key === 'Enter') confirm()
+      }
+
+      document.addEventListener('keydown', onKey)
+      overlay.querySelector('[data-cancel]').addEventListener('click', () => finish(null))
+      overlay.querySelector('[data-create]').addEventListener('click', confirm)
+      overlay.addEventListener('click', (event) => {
+        if (event.target === overlay) finish(null)
+      })
+      input.focus()
+    })
+  }
 
   FCRAFT.pages.worlds = {
     id: 'worlds',
@@ -13,25 +56,69 @@
     icon: 'servers',
 
     render() {
-      const rows = worlds
-        .map(
-          (world) => `<article class="row-card">
-            <span class="server-badge">${icon('servers')}</span>
-            <div class="grow">
-              <strong>${world.name}</strong>
-              <small>${world.desc} · ${world.players} players</small>
-            </div>
-            <span class="ping">${world.ping}</span>
-            <button class="pill-btn" type="button">Join</button>
-          </article>`
-        )
-        .join('')
-
       return pageShell({
         title: 'Worlds',
         subtitle: 'Pick a world and jump straight in.',
-        body: `<div class="stack">${rows}</div>`
+        body: `<div class="worlds-add">
+            <button class="btn btn-primary" type="button" data-add-world>Add world</button>
+          </div>
+          <p class="worlds-error" data-worlds-error hidden></p>
+          <p class="worlds-empty" data-worlds-empty hidden>No worlds yet — add one to get started.</p>
+          <div class="stack" data-world-list></div>`
       })
+    },
+
+    mount(root) {
+      const api = window.fcraft?.worlds
+      const listEl = root.querySelector('[data-world-list]')
+      const emptyEl = root.querySelector('[data-worlds-empty]')
+      const errorEl = root.querySelector('[data-worlds-error]')
+      const addButton = root.querySelector('[data-add-world]')
+      if (!listEl || !emptyEl || !errorEl || !addButton) return
+
+      const load = async () => {
+        const names = api ? await api.list() : []
+        listEl.innerHTML = names
+          .map(
+            (name) => `<article class="row-card">
+              <span class="server-badge">${icon('servers')}</span>
+              <div class="grow">
+                <strong>${escapeHtml(name)}</strong>
+              </div>
+            </article>`
+          )
+          .join('')
+        emptyEl.hidden = names.length !== 0
+      }
+
+      const showError = (message) => {
+        errorEl.textContent = message
+        errorEl.hidden = !message
+      }
+
+      addButton.addEventListener('click', async () => {
+        if (!api) {
+          showError('Worlds are unavailable in this window.')
+          return
+        }
+
+        const name = await askWorldName()
+        if (!name) return
+
+        showError('')
+        addButton.disabled = true
+
+        try {
+          await api.create(name)
+          await load()
+        } catch (error) {
+          showError(error.message || 'Could not create the world.')
+        } finally {
+          addButton.disabled = false
+        }
+      })
+
+      load().catch(() => showError('Could not load worlds.'))
     }
   }
 })()

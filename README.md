@@ -37,6 +37,10 @@ paths, media streaming and the preload bridge behave like a normal origin.
 - `src/pages/login/` — `login.js` + `login.css` (username-only entry screen)
 - `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
 
+Worlds are local folders under `worlds/` at the project root (gitignored). The
+Worlds page lists them and **Add world** prompts for a name and creates the
+folder there.
+
 ## Login
 
 On first launch the app shows a two-pane login screen: the looping background
