@@ -55,6 +55,12 @@ no browser is opened. The installed runtime is recorded in
 removes that launcher-managed copy after confirmation; system Java is never
 touched.
 
+The **Minecraft** row works the same way: it detects an installed client
+(launcher-managed or an existing `%APPDATA%/.minecraft` version), or downloads
+the latest official release client JAR from Mojang inside the launcher with a
+live progress bar into `<userData>/minecraft`. **Uninstall** removes only the
+launcher-managed copy after confirmation.
+
 Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for
 confirmation, deletes the JSON file and reloads into the login screen.
 

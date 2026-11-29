@@ -27,6 +27,16 @@ const javaPaths = () => {
   }
 }
 
+const MINECRAFT_MANIFEST_URL = 'https://launchermeta.mojang.com/mc/game/version_manifest.json'
+const minecraftPaths = () => {
+  const dir = path.join(app.getPath('userData'), 'minecraft')
+  return {
+    dir,
+    versions: path.join(dir, 'versions'),
+    info: path.join(dir, 'installed.json')
+  }
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -430,6 +440,145 @@ async function uninstallJava() {
 ipcMain.handle('java:check', () => checkJava())
 ipcMain.handle('java:install', (event) => installJava(event.sender))
 ipcMain.handle('java:uninstall', () => uninstallJava())
+
+// ---- Minecraft client --------------------------------------------------
+
+async function checkMinecraft() {
+  const { info } = minecraftPaths()
+
+  try {
+    const saved = JSON.parse(await fs.promises.readFile(info, 'utf8'))
+    if (saved.path && fs.existsSync(saved.path)) {
+      return {
+        installed: true,
+        version: saved.version || 'Unknown',
+        path: saved.path,
+        source: 'launcher'
+      }
+    }
+  } catch {
+    // No launcher-managed Minecraft yet.
+  }
+
+  if (process.platform === 'win32' && process.env.APPDATA) {
+    const root = path.join(process.env.APPDATA, '.minecraft', 'versions')
+    let entries
+    try {
+      entries = await fs.promises.readdir(root, { withFileTypes: true })
+    } catch {
+      entries = []
+    }
+
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const jar = path.join(root, entry.name, `${entry.name}.jar`)
+      if (fs.existsSync(jar)) {
+        return { installed: true, version: entry.name, path: jar, source: 'system' }
+      }
+    }
+  }
+
+  return { installed: false, version: null, path: null, source: null }
+}
+
+function minecraftProgress(sender, percent, stage, detail) {
+  try {
+    sender.send('minecraft:progress', { percent, stage, detail })
+  } catch {
+    // The window may have closed mid-install.
+  }
+}
+
+let minecraftInstallPromise = null
+
+async function installMinecraft(sender) {
+  if (minecraftInstallPromise) return minecraftInstallPromise
+
+  minecraftInstallPromise = doInstallMinecraft(sender).finally(() => {
+    minecraftInstallPromise = null
+  })
+  return minecraftInstallPromise
+}
+
+async function doInstallMinecraft(sender) {
+  const { dir, versions, info } = minecraftPaths()
+  await fs.promises.mkdir(dir, { recursive: true })
+
+  minecraftProgress(sender, 2, 'Checking versions', 'Fetching Mojang version list')
+  const manifestResponse = await fetch(MINECRAFT_MANIFEST_URL)
+  if (!manifestResponse.ok) throw new Error(`Version list failed (${manifestResponse.status})`)
+  const manifest = await manifestResponse.json()
+
+  const version = manifest?.latest?.release
+  const entry = manifest?.versions?.find((item) => item.id === version)
+  if (!entry) throw new Error('Could not find the latest Minecraft version.')
+
+  minecraftProgress(sender, 5, 'Reading version info', `Minecraft ${version}`)
+  const metaResponse = await fetch(entry.url)
+  if (!metaResponse.ok) throw new Error(`Version info failed (${metaResponse.status})`)
+  const meta = await metaResponse.json()
+  const client = meta?.downloads?.client
+  if (!client?.url) throw new Error('This version has no downloadable client.')
+
+  const versionDir = path.join(versions, version)
+  await fs.promises.mkdir(versionDir, { recursive: true })
+  const jar = path.join(versionDir, 'client.jar')
+
+  const response = await fetch(client.url)
+  if (!response.ok) throw new Error(`Download failed (${response.status})`)
+  if (!response.body) throw new Error('Empty download response')
+
+  const total = Number(response.headers.get('content-length')) || 0
+  const writer = fs.createWriteStream(jar)
+  let received = 0
+
+  await new Promise((resolve, reject) => {
+    const stream = Readable.fromWeb(response.body)
+    stream.on('data', (chunk) => {
+      received += chunk.length
+      const percent = total
+        ? 5 + Math.min(85, Math.round((received / total) * 85))
+        : 5 + Math.min(85, Math.floor(received / 1e6))
+      const size = total ? `${(total / 1048576).toFixed(1)} MB` : '?'
+      minecraftProgress(
+        sender,
+        percent,
+        'Downloading Minecraft',
+        `${(received / 1048576).toFixed(1)} / ${size}`
+      )
+    })
+    stream.on('error', reject)
+    writer.on('error', reject)
+    writer.on('finish', resolve)
+    stream.pipe(writer)
+  })
+
+  minecraftProgress(sender, 95, 'Verifying Minecraft', 'Checking client file')
+  const stat = await fs.promises.stat(jar)
+  if (!stat.size) throw new Error('The downloaded Minecraft client is empty.')
+
+  await fs.promises.writeFile(
+    info,
+    JSON.stringify(
+      { version, path: jar, installedAt: new Date().toISOString() },
+      null,
+      2
+    )
+  )
+
+  minecraftProgress(sender, 100, 'Minecraft installed', version)
+  return { installed: true, version, path: jar, source: 'launcher' }
+}
+
+async function uninstallMinecraft() {
+  const { dir } = minecraftPaths()
+  await fs.promises.rm(dir, { recursive: true, force: true })
+  return true
+}
+
+ipcMain.handle('minecraft:check', () => checkMinecraft())
+ipcMain.handle('minecraft:install', (event) => installMinecraft(event.sender))
+ipcMain.handle('minecraft:uninstall', () => uninstallMinecraft())
 
 ipcMain.handle('app:info', () => ({
   name: app.getName(),

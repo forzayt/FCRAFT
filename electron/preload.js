@@ -17,6 +17,16 @@ contextBridge.exposeInMainWorld('fcraft', {
       return () => ipcRenderer.removeListener('java:progress', listener)
     }
   },
+  minecraft: {
+    check: () => ipcRenderer.invoke('minecraft:check'),
+    install: () => ipcRenderer.invoke('minecraft:install'),
+    uninstall: () => ipcRenderer.invoke('minecraft:uninstall'),
+    onProgress: (callback) => {
+      const listener = (_event, data) => callback(data)
+      ipcRenderer.on('minecraft:progress', listener)
+      return () => ipcRenderer.removeListener('minecraft:progress', listener)
+    }
+  },
   win: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),

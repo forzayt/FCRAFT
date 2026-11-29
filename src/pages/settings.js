@@ -2,6 +2,7 @@
   const { pageShell, switchControl, bindSwitches } = FCRAFT
 
   let unsubscribeJava = null
+  let unsubscribeMinecraft = null
 
   FCRAFT.pages.settings = {
     id: 'settings',
@@ -49,6 +50,27 @@
               <button class="pill-btn pill-btn--danger" type="button" data-java-uninstall hidden>Uninstall</button>
             </div>
           </div>
+
+          <div class="row-card java-row">
+            <div class="grow">
+              <strong>Minecraft</strong>
+              <small data-mc-status>Checking…</small>
+              <div class="java-progress" data-mc-progress hidden>
+                <div class="java-progress-track">
+                  <div class="java-progress-fill" data-mc-fill></div>
+                </div>
+                <div class="java-progress-meta">
+                  <span data-mc-stage>Preparing…</span>
+                  <span data-mc-percent>0%</span>
+                </div>
+              </div>
+            </div>
+            <div class="java-actions">
+              <button class="pill-btn" type="button" data-mc-install hidden>Install Minecraft</button>
+              <span class="java-ready" data-mc-ready hidden>Ready</span>
+              <button class="pill-btn pill-btn--danger" type="button" data-mc-uninstall hidden>Uninstall</button>
+            </div>
+          </div>
         </div>`
       })
     },
@@ -57,6 +79,10 @@
       if (unsubscribeJava) {
         unsubscribeJava()
         unsubscribeJava = null
+      }
+      if (unsubscribeMinecraft) {
+        unsubscribeMinecraft()
+        unsubscribeMinecraft = null
       }
 
       bindSwitches(root, (name, enabled) => {
@@ -193,6 +219,125 @@
             javaUninstall.hidden = false
           } finally {
             javaUninstall.disabled = false
+          }
+        })
+      })
+
+      // ---- Minecraft ----------------------------------------------------
+
+      const mcStatus = root.querySelector('[data-mc-status]')
+      const mcButton = root.querySelector('[data-mc-install]')
+      const mcReady = root.querySelector('[data-mc-ready]')
+      const mcUninstall = root.querySelector('[data-mc-uninstall]')
+      const mcProgress = root.querySelector('[data-mc-progress]')
+      const mcFill = root.querySelector('[data-mc-fill]')
+      const mcStage = root.querySelector('[data-mc-stage]')
+      const mcPercent = root.querySelector('[data-mc-percent]')
+      const mcApi = window.fcraft?.minecraft
+
+      const showMinecraft = (info) => {
+        if (!mcApi || !info || !info.installed) {
+          mcStatus.textContent = mcApi ? 'Not installed' : 'Minecraft check unavailable'
+          mcButton.hidden = !mcApi
+          mcReady.hidden = true
+          mcUninstall.hidden = true
+          return
+        }
+
+        mcStatus.textContent = `Installed · ${info.version || 'Minecraft'}`
+        mcButton.hidden = true
+        mcReady.hidden = false
+        mcUninstall.hidden = info.source !== 'launcher'
+      }
+
+      if (mcApi) {
+        mcApi.check().then(showMinecraft).catch(() => {
+          mcStatus.textContent = 'Could not check Minecraft'
+          mcButton.hidden = false
+        })
+      } else {
+        showMinecraft(null)
+      }
+
+      mcButton.addEventListener('click', async () => {
+        if (!mcApi) return
+
+        mcButton.disabled = true
+        mcButton.textContent = 'Installing…'
+        mcStatus.textContent = 'Installing Minecraft…'
+        mcProgress.hidden = false
+        mcFill.style.width = '0%'
+        mcPercent.textContent = '0%'
+        mcStage.textContent = 'Preparing…'
+
+        unsubscribeMinecraft = mcApi.onProgress((update) => {
+          const value = Math.min(100, Math.max(0, Number(update.percent) || 0))
+          mcFill.style.width = `${value}%`
+          mcPercent.textContent = `${value}%`
+          mcStage.textContent = update.detail
+            ? `${update.stage} · ${update.detail}`
+            : update.stage
+        })
+
+        try {
+          showMinecraft(await mcApi.install())
+          mcProgress.hidden = true
+        } catch (error) {
+          mcStatus.textContent = `Install failed: ${error.message || error}`
+          mcProgress.hidden = true
+        } finally {
+          mcButton.disabled = false
+          mcButton.textContent = 'Install Minecraft'
+          if (unsubscribeMinecraft) {
+            unsubscribeMinecraft()
+            unsubscribeMinecraft = null
+          }
+        }
+      })
+
+      mcUninstall.addEventListener('click', () => {
+        const overlay = document.createElement('div')
+        overlay.className = 'confirm-overlay'
+        overlay.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="mc-uninstall-title">
+          <h3 id="mc-uninstall-title">Uninstall Minecraft?</h3>
+          <p>This removes the Minecraft client installed by the launcher. You can install it again any time.</p>
+          <div class="confirm-actions">
+            <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
+            <button class="btn btn-danger" type="button" data-confirm>Uninstall</button>
+          </div>
+        </div>`
+        document.body.appendChild(overlay)
+
+        const cleanup = () => {
+          document.removeEventListener('keydown', onKey)
+          overlay.remove()
+        }
+        const onKey = (event) => {
+          if (event.key === 'Escape') cleanup()
+        }
+        document.addEventListener('keydown', onKey)
+
+        overlay.querySelector('[data-cancel]').addEventListener('click', cleanup)
+        overlay.querySelector('[data-cancel]').focus()
+        overlay.addEventListener('click', (event) => {
+          if (event.target === overlay) cleanup()
+        })
+        overlay.querySelector('[data-confirm]').addEventListener('click', async () => {
+          cleanup()
+
+          mcUninstall.disabled = true
+          mcReady.hidden = true
+          mcStatus.textContent = 'Uninstalling Minecraft…'
+
+          try {
+            await mcApi.uninstall()
+            showMinecraft(await mcApi.check())
+          } catch (error) {
+            mcStatus.textContent = `Uninstall failed: ${error.message || error}`
+            mcReady.hidden = false
+            mcUninstall.hidden = false
+          } finally {
+            mcUninstall.disabled = false
           }
         })
       })
