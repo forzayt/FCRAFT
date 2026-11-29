@@ -32,33 +32,6 @@
   object-fit: cover;
 }
 
-.bg-shade {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(11, 9, 16, 0.5) 0%,
-      rgba(11, 9, 16, 0.72) 6.9%,
-      rgba(11, 9, 16, 0.95) 9%,
-      rgba(11, 9, 16, 0.92) 20%,
-      rgba(11, 9, 16, 0.45) 48%,
-      rgba(11, 9, 16, 0.08) 74%,
-      rgba(11, 9, 16, 0.35) 100%
-    ),
-    linear-gradient(
-      0deg,
-      #0b0910 0%,
-      rgba(11, 9, 16, 0.15) 30%,
-      rgba(11, 9, 16, 0) 58%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(11, 9, 16, 0.6) 0%,
-      rgba(11, 9, 16, 0) 18%
-    );
-}
-
 /* ---- page outlet --------------------------------------------------- */
 
 .page-scroll {
