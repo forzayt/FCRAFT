@@ -89,7 +89,9 @@ On first launch the app shows a two-pane login screen: the looping background
 video fills the left half, the right half holds a GitHub access token form. The
 token is validated for real against `GET https://api.github.com/user` in the
 main process; only a successful response opens the dashboard. Invalid, blocked
-or rate-limited tokens show both an error toast and an inline message.
+or rate-limited tokens show both an error toast and an inline message. A **How to get access
+token ? Watch** link below the button opens a YouTube guide in the default
+browser.
 
 The validated GitHub profile (`login`, `name`, avatar) becomes the launcher
 identity: the Home profile chip shows the real GitHub username and avatar image,

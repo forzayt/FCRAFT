@@ -36,6 +36,7 @@
             />
 
             <button class="btn btn-primary login-submit" type="submit">Validate &amp; Continue</button>
+            <a class="login-help" href="https://www.youtube.com/watch?v=KYm2DR9e9Ec" target="_blank" rel="noopener noreferrer">How to get access token ? <strong>Watch</strong></a>
             <p class="login-error" data-error hidden></p>
           </form>
         </div>`
