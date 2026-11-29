@@ -1,5 +1,8 @@
 const { app, BrowserWindow, Menu, ipcMain, protocol, shell } = require('electron')
 const { execFile } = require('node:child_process')
+const dns = require('node:dns')
+// Some networks resolve Mojang/Adoptium to IPv6 addresses that time out.
+dns.setDefaultResultOrder('ipv4first')
 const fs = require('node:fs')
 const path = require('node:path')
 const { Readable } = require('node:stream')
