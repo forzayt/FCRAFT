@@ -3,8 +3,7 @@
 
   FCRAFT.components.titlebar = {
     render() {
-      return `<span class="titlebar-title">Fcraft Launcher</span>
-        <div class="win-controls">
+      return `<div class="win-controls">
           <button class="win-btn" type="button" aria-label="Minimize" data-win="minimize">
             ${icon('winMin', 'ico ico--win')}
           </button>
