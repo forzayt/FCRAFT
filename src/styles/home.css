@@ -220,7 +220,7 @@
   font-family: "Arial Black", "Segoe UI", sans-serif;
   font-style: italic;
   font-weight: 900;
-  font-size: clamp(56px, 7.4vw, 96px);
+  font-size: clamp(64px, 8.6vw, 112px);
   line-height: 0.9;
   letter-spacing: -0.035em;
   text-shadow: 0 12px 44px rgba(0, 0, 0, 0.4);
@@ -367,6 +367,6 @@
 
 @media (max-height: 740px) {
   .hero-title {
-    font-size: clamp(48px, 6.6vw, 74px);
+    font-size: clamp(56px, 7.6vw, 88px);
   }
 }
