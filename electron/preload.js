@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('fcraft', {
   getInfo: () => ipcRenderer.invoke('app:info'),
   user: {
     get: () => ipcRenderer.invoke('user:get'),
+    lookup: () => ipcRenderer.invoke('user:lookup'),
     save: (username) => ipcRenderer.invoke('user:save', username),
     saveToken: (token) => ipcRenderer.invoke('user:saveToken', token),
     clear: () => ipcRenderer.invoke('user:clear')

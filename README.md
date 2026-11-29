@@ -88,9 +88,11 @@ page with animated page transitions and staggered card entrances.
 On first launch the app shows a two-pane login screen: the looping background
 video fills the left half, the right half holds a username-only form. The name
 is written to `<userData>/users/user.json` through IPC, so subsequent launches
-skip the login screen and the name appears in the profile chip on Home. Logging
-out marks the record as `loggedOut` instead of deleting the file, so existing
-data such as the GitHub token survives; the next login clears that flag.
+skip the login screen and the name appears in the profile chip on Home. Login
+only accepts a username that already exists in `user.json`; anything else shows
+a “You are new, register first.” toast. Logging out marks the record as
+`loggedOut` instead of deleting the file, so the saved username and GitHub token
+survive; logging back in with that name clears the flag.
 
 Settings starts with a **Cloud sync** row and **Sync** button. Clicking Sync
 opens a small modal asking for a GitHub access token. The token is saved locally

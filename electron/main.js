@@ -313,6 +313,11 @@ async function readUser() {
     : null
 }
 
+async function lookupUser() {
+  const data = await readUserRecord()
+  return typeof data.username === 'string' && data.username.trim() ? data.username : null
+}
+
 async function saveUser(username) {
   const name = String(username || '').trim().slice(0, 32)
   if (!name) return null
@@ -363,6 +368,7 @@ async function logoutUser() {
 }
 
 ipcMain.handle('user:get', () => readUser())
+ipcMain.handle('user:lookup', () => lookupUser())
 ipcMain.handle('user:save', (_event, username) => saveUser(username))
 ipcMain.handle('user:saveToken', (_event, token) => saveGithubToken(token))
 ipcMain.handle('user:clear', () => logoutUser())

@@ -49,11 +49,14 @@
       form.addEventListener('submit', async (event) => {
         event.preventDefault()
         const name = input.value.trim()
+        const notRegistered = () => {
+          FCRAFT.toast.error('You are new, register first.')
+          input.disabled = false
+          input.focus()
+        }
 
         if (!name) {
-          errorEl.textContent = 'Please enter a username.'
-          errorEl.hidden = false
-          input.focus()
+          notRegistered()
           return
         }
 
@@ -61,10 +64,19 @@
         input.disabled = true
 
         try {
-          await window.fcraft?.user?.save(name)
-          await onSubmit(name)
+          const saved = await window.fcraft?.user?.lookup?.()
+          if (
+            !saved ||
+            String(saved).trim().toLowerCase() !== name.toLowerCase()
+          ) {
+            notRegistered()
+            return
+          }
+
+          await window.fcraft.user.save(saved)
+          await onSubmit(saved)
         } catch {
-          errorEl.textContent = 'Could not save your profile.'
+          errorEl.textContent = 'Could not check your account.'
           errorEl.hidden = false
           input.disabled = false
         }
