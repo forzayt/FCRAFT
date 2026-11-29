@@ -41,7 +41,8 @@
       if (!element) return
 
       element.volume = 0
-      element.muted = localStorage.getItem(MUTE_KEY) === '1'
+      // First launch is silent; only an explicit "0" means the user unmuted it.
+      element.muted = localStorage.getItem(MUTE_KEY) !== '0'
 
       play()
 
@@ -57,7 +58,7 @@
     },
 
     isMuted() {
-      return Boolean(element && element.muted)
+      return element ? element.muted : localStorage.getItem(MUTE_KEY) !== '0'
     },
 
     setVolume(value) {

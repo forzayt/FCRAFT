@@ -54,8 +54,9 @@ skip the login screen and the name appears in the profile chip on Home.
 
 Settings has **Background music** mute toggle, **Background transparency**
 slider, a **Wallpaper** picker, **Java** and **Minecraft** runtime rows, and a
-**Wallpaper cache** row. The music, dimming and wallpaper choices persist in
-`localStorage` and are restored on launch.
+**Wallpaper cache** row. Background music starts muted by default; the music,
+dimming and wallpaper choices persist in `localStorage` and are restored on
+launch.
 
 Wallpapers are MP4 URLs listed in `walls.json`. The **Change** button opens a
 modal that lazy-loads previews; each visible video is downloaded into
