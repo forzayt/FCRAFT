@@ -5,15 +5,15 @@ const ICON = path.join(__dirname, '..', 'public', 'logo.png')
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1024,
-    height: 700,
-    minWidth: 640,
-    minHeight: 480,
+    width: 1280,
+    height: 800,
+    minWidth: 1024,
+    minHeight: 640,
     show: false,
-    backgroundColor: '#0f1216',
-    title: 'FCRAFT',
+    frame: false,
+    backgroundColor: '#0b0910',
+    title: 'Fcraft Launcher',
     icon: ICON,
-    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -40,6 +40,24 @@ ipcMain.handle('app:info', () => ({
   node: process.versions.node,
   platform: process.platform
 }))
+
+const windowFrom = (event) => BrowserWindow.fromWebContents(event.sender)
+
+ipcMain.handle('window:minimize', (event) => {
+  windowFrom(event)?.minimize()
+})
+
+ipcMain.handle('window:toggle-maximize', (event) => {
+  const win = windowFrom(event)
+  if (!win) return false
+  if (win.isMaximized()) win.unmaximize()
+  else win.maximize()
+  return win.isMaximized()
+})
+
+ipcMain.handle('window:close', (event) => {
+  windowFrom(event)?.close()
+})
 
 app.whenReady().then(() => {
   // Remove the default menu bar (File / Edit / View / …).

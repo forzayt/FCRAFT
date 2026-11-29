@@ -4,34 +4,49 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: file:; media-src 'self' file:"
     />
-    <title>FCRAFT</title>
-    <link rel="stylesheet" href="styles.css" />
+    <title>Fcraft Launcher</title>
+    <link rel="stylesheet" href="styles/base.css" />
+    <link rel="stylesheet" href="styles/layout.css" />
+    <link rel="stylesheet" href="styles/sidebar.css" />
+    <link rel="stylesheet" href="styles/titlebar.css" />
+    <link rel="stylesheet" href="styles/home.css" />
+    <link rel="stylesheet" href="styles/pages.css" />
   </head>
   <body>
-    <main class="app">
-      <header>
-        <h1>FCRAFT</h1>
-        <p class="tagline">A Custom Minecraft Client With Cloud Sync</p>
-      </header>
+    <div class="app">
+      <aside class="sidebar" id="sidebar"></aside>
 
-      <section class="card">
-        <h2>Runtime</h2>
-        <dl id="info">
-          <div><dt>Status</dt><dd id="status">starting…</dd></div>
-        </dl>
-      </section>
+      <div class="app-main">
+        <div class="bg-media" aria-hidden="true">
+          <video
+            src="../public/bg_video.mp4"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="auto"
+            tabindex="-1"
+          ></video>
+          <div class="bg-shade"></div>
+        </div>
 
-      <section class="card">
-        <h2>Sandbox check</h2>
-        <p>Renderer runs isolated from Node.js. Clicks stay local:</p>
-        <button id="clicker" type="button">Clicked 0 times</button>
-      </section>
+        <header class="titlebar" id="titlebar"></header>
+        <main class="page" id="page"></main>
+      </div>
+    </div>
 
-      <footer>Edit <code>src/index.html</code> to get started.</footer>
-    </main>
-
+    <script src="core.js"></script>
+    <script src="components/icons.js"></script>
+    <script src="pages/home.js"></script>
+    <script src="pages/servers.js"></script>
+    <script src="pages/mods.js"></script>
+    <script src="pages/settings.js"></script>
+    <script src="pages/about.js"></script>
+    <script src="components/sidebar.js"></script>
+    <script src="components/titlebar.js"></script>
+    <script src="router.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>
