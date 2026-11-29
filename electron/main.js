@@ -1,7 +1,33 @@
-const { app, BrowserWindow, Menu, ipcMain, shell } = require('electron')
+const { app, BrowserWindow, Menu, ipcMain, net, protocol, shell } = require('electron')
 const path = require('node:path')
+const { pathToFileURL } = require('node:url')
 
+const DEV_URL = process.env.VITE_DEV_SERVER_URL
+const RENDERER_DIR = path.join(__dirname, '..', 'dist')
 const ICON = path.join(__dirname, '..', 'public', 'logo.png')
+
+// Serve the production build from a privileged app:// scheme so the renderer
+// can use ES modules and fetch() normally (file:// blocks both).
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'app',
+    privileges: { standard: true, secure: true, supportFetchAPI: true }
+  }
+])
+
+function registerAppProtocol() {
+  protocol.handle('app', (request) => {
+    const { pathname } = new URL(request.url)
+    const relative = pathname === '/' ? '/index.html' : pathname
+    const filePath = path.normalize(path.join(RENDERER_DIR, decodeURIComponent(relative)))
+
+    if (!filePath.startsWith(RENDERER_DIR + path.sep)) {
+      return new Response('Not found', { status: 404 })
+    }
+
+    return net.fetch(pathToFileURL(filePath).toString())
+  })
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -23,7 +49,9 @@ function createWindow() {
   })
 
   win.once('ready-to-show', () => win.show())
-  win.loadFile(path.join(__dirname, 'index.html'))
+
+  if (DEV_URL) win.loadURL(DEV_URL)
+  else win.loadURL('app://bundle/index.html')
 
   // Open external links in the user's browser instead of inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -60,8 +88,8 @@ ipcMain.handle('window:close', (event) => {
 })
 
 app.whenReady().then(() => {
-  // Remove the default menu bar (File / Edit / View / …).
   Menu.setApplicationMenu(null)
+  registerAppProtocol()
   createWindow()
 
   app.on('activate', () => {

@@ -2,33 +2,44 @@
 
 A Custom Minecraft Client With Cloud Sync
 
+## Stack
+
+Electron + React 19 + Vite + Tailwind CSS v4 + Framer Motion.
+
 ## Getting started
 
 ```powershell
 npm install
-npm start
+npm run dev
 ```
 
-> On Windows PowerShell with script execution disabled, use `npm.cmd start`
-> (or `npx.cmd electron .`) instead of `npm start`.
+`npm run dev` starts Vite, waits for it, then launches Electron pointed at the
+dev server with hot reload.
+
+```powershell
+npm run build   # bundles the renderer into dist/
+npm start       # runs Electron against dist/
+```
+
+> On Windows PowerShell with script execution disabled, use `npm.cmd ...`
+> (for example `npm.cmd run dev`).
 
 ## Layout
 
-- `index.html` — standalone "coming soon" page (served from the repo root)
-- `public/` — logo and background video assets
-- `src/main.js` — Electron main process: window creation, IPC handlers
-- `src/preload.js` — sandboxed bridge exposed to the page as `window.fcraft`
-- `src/index.html` — app shell (sidebar, titlebar, page outlet, background)
-- `src/core.js` — shared `FCRAFT` namespace for the renderer scripts
-- `src/router.js` — hash-based router (`#/home`, `#/servers`, …)
-- `src/renderer.js` — bootstraps the sidebar, titlebar and router
-- `src/components/` — `icons.js`, `sidebar.js`, `titlebar.js`
-- `src/pages/` — one module per page: `home.js`, `servers.js`, `mods.js`,
-  `settings.js`, `about.js`
-- `src/styles/` — split stylesheets: `base`, `layout`, `sidebar`, `titlebar`,
-  `home`, `pages`
+- `index.html` — standalone "coming soon" page (not part of the Vite build)
+- `public/` — logo and background video, shared by both pages
+- `electron/main.js` — main process: window, IPC, `app://` protocol for `dist/`
+- `electron/preload.js` — sandboxed bridge exposed as `window.fcraft`
+- `src/index.html` — Vite entry
+- `src/main.jsx` — React root
+- `src/App.jsx` — app shell, background video and routes
+- `src/pages/` — `Home`, `Servers`, `Mods`, `Settings`, `About`
+- `src/components/` — `Sidebar`, `Titlebar`, `Page`, `Switch`, `Avatar`,
+  `Wordmark`, `Icons`
+- `src/lib/assets.js` — resolves `public/` assets in dev and production
+- `src/index.css` — Tailwind entry, theme tokens, shared background/wordmark CSS
+- `scripts/dev.js` — dev launcher (Vite + Electron)
+- `vite.config.mjs` — Vite config (`root: src`, Tailwind + React plugins)
 
-Each page module registers itself on `FCRAFT.pages` and exposes `render()`
-(plus an optional `mount(root)` for post-render wiring), so adding a page means
-dropping a file into `src/pages/` and adding its `<script>` tag to
-`src/index.html`.
+Pages are plain React components registered as routes in `src/App.jsx`; adding
+one is just a new file in `src/pages/` plus a `<Route>` entry.
