@@ -49,7 +49,12 @@ contextBridge.exposeInMainWorld('fcraft', {
   },
   worlds: {
     list: () => ipcRenderer.invoke('worlds:list'),
-    remove: (name) => ipcRenderer.invoke('worlds:delete', name)
+    remove: (name) => ipcRenderer.invoke('worlds:delete', name),
+    onChange: (callback) => {
+      const listener = () => callback()
+      ipcRenderer.on('worlds:changed', listener)
+      return () => ipcRenderer.removeListener('worlds:changed', listener)
+    }
   },
   win: {
     minimize: () => ipcRenderer.invoke('window:minimize'),

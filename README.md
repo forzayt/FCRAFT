@@ -42,7 +42,8 @@ The Worlds page lists real Minecraft saves from
 `<userData>/minecraft/game/saves` (`C:\Users\Forza\AppData\Roaming\fcraft\`
 on this machine). Only folders containing `level.dat` are shown. There is no
 play button on that page; use **Play Now** on Home to start the game. The
-delete button removes a save after confirmation.
+list refreshes automatically when that folder changes. The delete button
+removes a save after confirmation.
 
 ## Login
 

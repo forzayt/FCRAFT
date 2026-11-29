@@ -1251,6 +1251,56 @@ ipcMain.handle('walls:clearCache', async () => {
 
 // ---- Minecraft saves ----------------------------------------------------
 
+let worldsWatcher = null
+let worldsWatchPromise = null
+let worldsWatchTimer = null
+
+function notifyWorldsChanged() {
+  for (const win of BrowserWindow.getAllWindows()) {
+    try {
+      win.webContents.send('worlds:changed')
+    } catch {
+      // The window may be closing.
+    }
+  }
+}
+
+function ensureWorldsWatcher() {
+  if (worldsWatcher) return Promise.resolve()
+  if (worldsWatchPromise) return worldsWatchPromise
+
+  worldsWatchPromise = (async () => {
+    const dir = savesDir()
+    await fs.promises.mkdir(dir, { recursive: true })
+    if (worldsWatcher) return
+
+    try {
+      const watcher = fs.watch(
+        dir,
+        { persistent: true, recursive: process.platform === 'win32' },
+        () => {
+          clearTimeout(worldsWatchTimer)
+          worldsWatchTimer = setTimeout(notifyWorldsChanged, 200)
+        }
+      )
+
+      watcher.on('error', () => {
+        watcher.close()
+        if (worldsWatcher === watcher) worldsWatcher = null
+        setTimeout(() => ensureWorldsWatcher().catch(() => {}), 1000)
+      })
+
+      worldsWatcher = watcher
+    } catch {
+      // Watching is best-effort; the list still refreshes when the page opens.
+    }
+  })().finally(() => {
+    worldsWatchPromise = null
+  })
+
+  return worldsWatchPromise
+}
+
 function validWorldName(value) {
   const name = String(value || '').trim()
   if (!name || name.length > 48) return null
@@ -1261,8 +1311,8 @@ function validWorldName(value) {
 
 ipcMain.handle('worlds:list', async () => {
   try {
+    await ensureWorldsWatcher()
     const dir = savesDir()
-    await fs.promises.mkdir(dir, { recursive: true })
     const entries = await fs.promises.readdir(dir, { withFileTypes: true })
     const worlds = []
 

@@ -1,6 +1,8 @@
 (function () {
   const { icon, pageShell } = FCRAFT
 
+  let unsubscribeWorlds = null
+
   const escapeHtml = (value) =>
     String(value).replace(/[&<>"']/g, (char) => ({
       '&': '&amp;',
@@ -79,6 +81,16 @@
           )
           .join('')
         emptyEl.hidden = names.length !== 0
+      }
+
+      if (unsubscribeWorlds) {
+        unsubscribeWorlds()
+        unsubscribeWorlds = null
+      }
+      if (api?.onChange) {
+        unsubscribeWorlds = api.onChange(() => {
+          load().catch(() => FCRAFT.toast.error('Could not refresh worlds.'))
+        })
       }
 
       listEl.addEventListener('click', async (event) => {
