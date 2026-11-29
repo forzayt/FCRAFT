@@ -71,11 +71,11 @@
   flex: 1;
 }
 
-.nav-exit {
+.nav-github {
   color: #8d859c;
 }
 
-.nav-exit:hover {
+.nav-github:hover {
   color: var(--ink);
 }
 

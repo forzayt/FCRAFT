@@ -22,22 +22,15 @@
           <span class="nav-bar" aria-hidden="true"></span>
           ${items}
           <div class="nav-spacer"></div>
-          <button class="nav-item nav-exit" type="button" data-exit>
-            ${icon('exit', 'ico ico--nav')}
-            <span class="nav-label">Exit</span>
-          </button>
+          <a class="nav-item nav-github" href="https://github.com/forzayt/FCRAFT" target="_blank" rel="noopener noreferrer" aria-label="FCRAFT on GitHub">
+            ${icon('github', 'ico ico--nav')}
+            <span class="nav-label">GitHub</span>
+          </a>
         </nav>`
     },
 
     mount(root) {
       navEl = root.querySelector('.sidebar-nav')
-      const exit = root.querySelector('[data-exit]')
-
-      if (exit) {
-        exit.addEventListener('click', () => {
-          window.fcraft?.win?.close()
-        })
-      }
     },
 
     setActive(id) {
