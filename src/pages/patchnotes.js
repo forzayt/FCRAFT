@@ -1,6 +1,7 @@
 (function () {
   const { icon, pageShell } = FCRAFT
 
+  const PER_PAGE = 5
   let refreshTimer = null
 
   const escapeHtml = (value) =>
@@ -76,7 +77,7 @@
     return `<span class="patch-avatar">${inner}</span>`
   }
 
-  function commitHtml(item) {
+  function commitHtml(item, index) {
     const author = item.author || {}
     const committer = item.committer || null
     const authorLabel = author.login || author.name || 'Unknown'
@@ -99,7 +100,7 @@
     if (item.parents > 1) stats.push(`<span>${item.parents} parents</span>`)
     if (item.comments) stats.push(`<span>${item.comments} comments</span>`)
 
-    return `<article class="patch-card">
+    return `<article class="patch-card" style="--i:${index}">
       ${avatarHtml(author)}
       <div class="patch-main">
         <div class="patch-meta">
@@ -149,7 +150,12 @@
             <button class="pill-btn" type="button" data-patch-refresh>Refresh</button>
           </div>
           <p class="patch-empty" data-patch-empty hidden>No commits found.</p>
-          <div class="stack patch-list" data-patch-list></div>`
+          <div class="stack patch-list" data-patch-list></div>
+          <div class="patch-pagination" data-patch-pagination hidden>
+            <button class="patch-page-btn" type="button" data-patch-prev aria-label="Previous page">${icon('chevronLeft', 'ico ico--sm')}</button>
+            <span class="patch-page-label" data-patch-page-label></span>
+            <button class="patch-page-btn" type="button" data-patch-next aria-label="Next page">${icon('chevronRight', 'ico ico--sm')}</button>
+          </div>`
       })
     },
 
@@ -158,31 +164,95 @@
       const list = root.querySelector('[data-patch-list]')
       const empty = root.querySelector('[data-patch-empty]')
       const refresh = root.querySelector('[data-patch-refresh]')
-      if (!list || !empty) return
+      const pager = root.querySelector('[data-patch-pagination]')
+      const prev = root.querySelector('[data-patch-prev]')
+      const next = root.querySelector('[data-patch-next]')
+      const pageLabel = root.querySelector('[data-patch-page-label]')
+      if (!list || !empty || !pager || !prev || !next || !pageLabel) return
 
       if (refreshTimer) {
         clearInterval(refreshTimer)
         refreshTimer = null
       }
 
+      let commits = []
+      let page = 1
+      let transitionTimer = null
+
+      const pageCount = () => Math.max(1, Math.ceil(commits.length / PER_PAGE))
+
+      const updatePager = () => {
+        const total = pageCount()
+        pager.hidden = commits.length <= PER_PAGE
+        prev.disabled = page <= 1
+        next.disabled = page >= total
+        pageLabel.textContent = `Page ${page} of ${total}`
+      }
+
+      const renderPage = (animate) => {
+        const start = (page - 1) * PER_PAGE
+        const html = commits.slice(start, start + PER_PAGE).map(commitHtml).join('')
+        clearTimeout(transitionTimer)
+
+        if (!animate) {
+          list.innerHTML = html
+          list.classList.remove('is-leaving')
+        } else {
+          list.classList.add('is-leaving')
+          transitionTimer = setTimeout(() => {
+            list.innerHTML = html
+            list.classList.remove('is-leaving')
+          }, 160)
+        }
+
+        updatePager()
+      }
+
       const showError = () => {
+        clearTimeout(transitionTimer)
+        list.classList.remove('is-leaving')
         list.innerHTML = '<p class="patch-loading">Could not load commits.</p>'
+        pager.hidden = true
         FCRAFT.toast.error('Could not load patch notes.')
       }
 
       const load = async (force = false, silent = false) => {
-        if (!silent) list.innerHTML = '<p class="patch-loading">Fetching commits…</p>'
-        const items = api ? await api.list(force) : []
+        if (!silent) {
+          clearTimeout(transitionTimer)
+          list.classList.add('is-leaving')
+          list.innerHTML = '<p class="patch-loading">Fetching commits…</p>'
+        }
 
-        if (!items.length) {
+        commits = api ? await api.list(force) : []
+
+        if (!commits.length) {
+          clearTimeout(transitionTimer)
+          list.classList.remove('is-leaving')
           list.innerHTML = ''
           empty.hidden = false
+          pager.hidden = true
           return
         }
 
         empty.hidden = true
-        list.innerHTML = items.map(commitHtml).join('')
+        page = Math.min(page, pageCount())
+        renderPage(!silent)
       }
+
+      pager.addEventListener('click', (event) => {
+        if (event.target.closest('[data-patch-prev]')) {
+          if (page <= 1) return
+          page -= 1
+        } else if (event.target.closest('[data-patch-next]')) {
+          if (page >= pageCount()) return
+          page += 1
+        } else {
+          return
+        }
+
+        renderPage(true)
+        root.scrollTo?.({ top: 0, behavior: 'smooth' })
+      })
 
       if (refresh) {
         refresh.addEventListener('click', async () => {

@@ -61,7 +61,8 @@ The **Patch notes** page above About shows the latest commits from
 contributor's avatar and profile link, commit time, title and body, commit SHA
 link, verification badge and line/file stats. Data is fetched in the main
 process through the GitHub API, cached for 15 minutes, and can be refreshed
-manually with the **Refresh** button.
+manually with the **Refresh** button. The list is paginated five commits per
+page with animated page transitions and staggered card entrances.
 
 ## Login
 

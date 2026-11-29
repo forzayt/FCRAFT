@@ -43,6 +43,7 @@
     ),
     cloud: stroke('<path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.3 9.2 4 4 0 0 0 7 19z"/>'),
     arrowUp: stroke('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+    chevronLeft: stroke('<path d="m15 6-6 6 6 6"/>'),
     chevronRight: stroke('<path d="m9 6 6 6-6 6"/>'),
     chevronDown: stroke('<path d="m6 9 6 6 6-6"/>'),
     winMin: stroke('<path d="M1 5h8"/>', { viewBox: '0 0 10 10', strokeWidth: 1.1 }),
