@@ -91,8 +91,8 @@ is written to `<userData>/users/user.json` through IPC, so subsequent launches
 skip the login screen and the name appears in the profile chip on Home.
 
 Settings starts with a **Cloud sync** row and **Sync** button. Clicking Sync
-opens a small modal asking for a GitHub access token — UI only for now, nothing
-is saved or sent. The rest of Settings has the **Background music** mute toggle,
+opens a small modal asking for a GitHub access token. The token is saved locally
+in `<userData>/users/user.json`; no sync or network call happens yet. The rest of Settings has the **Background music** mute toggle,
 **Background transparency** slider, a **Wallpaper** picker, **Java** and
 **Minecraft** runtime rows, and a **Wallpaper cache** row. Background music starts muted by default; the music,
 dimming and wallpaper choices persist in `localStorage` and are restored on

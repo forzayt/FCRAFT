@@ -183,11 +183,36 @@
             if (event.key === 'Escape') close()
           }
 
+          const save = async () => {
+            const token = input?.value.trim()
+            if (!token) {
+              FCRAFT.toast.error('Enter a GitHub access token.')
+              input?.focus()
+              return
+            }
+
+            if (!window.fcraft?.user?.saveToken) {
+              FCRAFT.toast.error('Saving is unavailable in this window.')
+              return
+            }
+
+            try {
+              await window.fcraft.user.saveToken(token)
+              close()
+              FCRAFT.toast.success('GitHub access token saved.')
+            } catch (error) {
+              FCRAFT.toast.error(error.message || 'Could not save the token.')
+            }
+          }
+
           document.addEventListener('keydown', onKey)
           overlay.querySelector('[data-sync-cancel]').addEventListener('click', close)
-          overlay.querySelector('[data-sync-save]').addEventListener('click', close)
+          overlay.querySelector('[data-sync-save]').addEventListener('click', save)
           overlay.addEventListener('click', (event) => {
             if (event.target === overlay) close()
+          })
+          input?.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') save()
           })
           input?.focus()
         })

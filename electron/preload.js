@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('fcraft', {
   user: {
     get: () => ipcRenderer.invoke('user:get'),
     save: (username) => ipcRenderer.invoke('user:save', username),
+    saveToken: (token) => ipcRenderer.invoke('user:saveToken', token),
     clear: () => ipcRenderer.invoke('user:clear')
   },
   java: {

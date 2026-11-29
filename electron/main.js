@@ -288,31 +288,59 @@ function createWindow() {
 
 // ---- local user profile -------------------------------------------------
 
-async function readUser() {
+async function readUserRecord() {
   try {
     const { file } = userPaths()
     const data = JSON.parse(await fs.promises.readFile(file, 'utf8'))
-    return typeof data.username === 'string' && data.username.trim()
-      ? { username: data.username }
-      : null
+    return data && typeof data === 'object' ? data : {}
   } catch {
-    return null
+    return {}
   }
+}
+
+async function writeUserRecord(record) {
+  const { dir, file } = userPaths()
+  await fs.promises.mkdir(dir, { recursive: true })
+  await fs.promises.writeFile(file, JSON.stringify(record, null, 2) + '\n', 'utf8')
+}
+
+async function readUser() {
+  const data = await readUserRecord()
+  return typeof data.username === 'string' && data.username.trim()
+    ? { username: data.username }
+    : null
 }
 
 async function saveUser(username) {
   const name = String(username || '').trim().slice(0, 32)
   if (!name) return null
 
+  const existing = await readUserRecord()
   const record = {
     username: name,
     updatedAt: new Date().toISOString()
   }
+  if (typeof existing.githubToken === 'string') record.githubToken = existing.githubToken
 
-  const { dir, file } = userPaths()
-  await fs.promises.mkdir(dir, { recursive: true })
-  await fs.promises.writeFile(file, JSON.stringify(record, null, 2) + '\n', 'utf8')
-  return record
+  await writeUserRecord(record)
+  return { username: name }
+}
+
+async function saveGithubToken(token) {
+  const value = String(token || '').trim()
+  if (!value) return null
+
+  const existing = await readUserRecord()
+  const record = {
+    updatedAt: new Date().toISOString(),
+    githubToken: value
+  }
+  if (typeof existing.username === 'string' && existing.username.trim()) {
+    record.username = existing.username
+  }
+
+  await writeUserRecord(record)
+  return { saved: true }
 }
 
 async function clearUser() {
@@ -326,6 +354,7 @@ async function clearUser() {
 
 ipcMain.handle('user:get', () => readUser())
 ipcMain.handle('user:save', (_event, username) => saveUser(username))
+ipcMain.handle('user:saveToken', (_event, token) => saveGithubToken(token))
 ipcMain.handle('user:clear', () => clearUser())
 
 // ---- Java runtime -------------------------------------------------------
