@@ -1,0 +1,80 @@
+name: Build and release Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+
+      - name: Read version and release flag
+        id: meta
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          RELEASE="$(node -e "const value=require('./config/release.json').release; process.stdout.write(String(value).trim().toLowerCase()==='true'?'true':'false')")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          echo "Package version: $VERSION"
+          echo "Publish to Releases: $RELEASE"
+
+      - name: Build Windows installer
+        run: npm run build:win
+
+      - name: Verify installer name
+        id: installer
+        shell: bash
+        run: |
+          EXPECTED="FCRAFT-Setup-${{ steps.meta.outputs.version }}-win-x64.exe"
+          if [ ! -f "dist/$EXPECTED" ]; then
+            echo "Expected dist/$EXPECTED but it was not created."
+            echo "Files in dist/:"
+            ls -1 dist 2>/dev/null || true
+            exit 1
+          fi
+          echo "name=$EXPECTED" >> "$GITHUB_OUTPUT"
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.installer.outputs.name }}
+          path: dist/${{ steps.installer.outputs.name }}
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: FCRAFT v${{ steps.meta.outputs.version }}
+          body: |
+            Windows installer for FCRAFT v${{ steps.meta.outputs.version }}.
+
+            - Asset: `${{ steps.installer.outputs.name }}`
+            - Commit: `${{ github.sha }}`
+          files: dist/${{ steps.installer.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          make_latest: 'true'
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true

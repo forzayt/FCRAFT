@@ -1,6 +1,6 @@
 (function () {
   const KEY = 'fcraft.bgTransparency'
-  const DEFAULT = 10 // fully transparent by default
+  const DEFAULT = 0 // fully transparent by default
 
   function clamp(value) {
     return Math.min(100, Math.max(0, Number(value) || 0))

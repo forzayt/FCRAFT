@@ -23,6 +23,22 @@ paths, media streaming and the preload bridge behave like a normal origin.
 
 > On Windows PowerShell with script execution disabled, use `npm.cmd start`.
 
+## Releases
+
+`.github/workflows/release.yml` builds the Windows NSIS installer on every push
+to `main` and on manual **Run workflow**. The package version in `package.json`
+drives both the release tag (`v<version>`) and the installer name
+(`FCRAFT-Setup-<version>-win-x64.exe`).
+
+A GitHub Release is created/updated **only** when `config/release.json` contains
+`"release": "true"` (boolean `true` also works). With `"release": "false"` the
+workflow still builds and uploads the installer as a workflow artifact, but does
+not publish a Release.
+
+```powershell
+npm run build:win
+```
+
 ## Layout
 
 - `index.html` — standalone "coming soon" page (not part of the app)
