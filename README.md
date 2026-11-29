@@ -90,7 +90,8 @@ video fills the left half, the right half holds a username-only form. The name
 is written to `<userData>/users/user.json` through IPC, so subsequent launches
 skip the login screen and the name appears in the profile chip on Home.
 
-Settings has **Background music** mute toggle, **Background transparency**
+Settings starts with a **Cloud sync** row and **Sync** button (UI only for now),
+followed by the **Background music** mute toggle, **Background transparency**
 slider, a **Wallpaper** picker, **Java** and **Minecraft** runtime rows, and a
 **Wallpaper cache** row. Background music starts muted by default; the music,
 dimming and wallpaper choices persist in `localStorage` and are restored on

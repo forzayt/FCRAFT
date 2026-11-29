@@ -1,5 +1,5 @@
 (function () {
-  const { pageShell, switchControl, bindSwitches } = FCRAFT
+  const { icon, pageShell, switchControl, bindSwitches } = FCRAFT
 
   let unsubscribeJava = null
   let unsubscribeMinecraft = null
@@ -44,8 +44,19 @@
     render() {
       return pageShell({
         title: 'Settings',
-        subtitle: 'Adjust the launcher background.',
+        subtitle: 'Manage sync and launcher preferences.',
         body: `<div class="stack">
+          <div class="row-card">
+            <span class="cloud-badge">${icon('cloud', 'ico ico--nav')}</span>
+            <div class="grow">
+              <strong>Cloud sync</strong>
+              <small>Keep your world data in sync.</small>
+            </div>
+            <div class="java-actions">
+              <button class="pill-btn" type="button" data-cloud-sync>Sync</button>
+            </div>
+          </div>
+
           <div class="row-card">
             <div class="grow">
               <strong>Background music</strong>

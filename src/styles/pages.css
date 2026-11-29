@@ -450,7 +450,8 @@
   color: var(--muted);
 }
 
-.server-badge {
+.server-badge,
+.cloud-badge {
   display: grid;
   height: 40px;
   width: 40px;
