@@ -22,6 +22,39 @@
     overlay.remove()
   }
 
+  function confirmDelete(name) {
+    return new Promise((resolve) => {
+      const overlay = document.createElement('div')
+      overlay.className = 'confirm-overlay'
+      overlay.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="shot-delete-title">
+        <h3 id="shot-delete-title">Delete screenshot?</h3>
+        <p>This permanently deletes <strong>${escapeHtml(name)}</strong>.</p>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
+          <button class="btn btn-danger" type="button" data-confirm>Delete</button>
+        </div>
+      </div>`
+      document.body.appendChild(overlay)
+
+      const finish = (value) => {
+        document.removeEventListener('keydown', onKey)
+        overlay.remove()
+        resolve(value)
+      }
+      const onKey = (event) => {
+        if (event.key === 'Escape') finish(false)
+      }
+
+      document.addEventListener('keydown', onKey)
+      overlay.querySelector('[data-cancel]').addEventListener('click', () => finish(false))
+      overlay.querySelector('[data-cancel]').focus()
+      overlay.querySelector('[data-confirm]').addEventListener('click', () => finish(true))
+      overlay.addEventListener('click', (event) => {
+        if (event.target === overlay) finish(false)
+      })
+    })
+  }
+
   async function openPreview(name) {
     const api = window.fcraft?.screenshots
     if (!api?.get) {
@@ -96,6 +129,9 @@
               <button class="screenshot-download" type="button" data-download="${escapeHtml(item.name)}" aria-label="Download ${escapeHtml(item.name)}">
                 ${icon('download', 'ico ico--nav')}
               </button>
+              <button class="screenshot-delete" type="button" data-delete="${escapeHtml(item.name)}" aria-label="Delete ${escapeHtml(item.name)}">
+                ${icon('trash', 'ico ico--nav')}
+              </button>
             </article>`
           )
           .join('')
@@ -113,6 +149,28 @@
       }
 
       grid.addEventListener('click', async (event) => {
+        const remove = event.target.closest('[data-delete]')
+        if (remove) {
+          if (!api?.remove) {
+            FCRAFT.toast.error('Delete is unavailable in this window.')
+            return
+          }
+
+          const name = remove.dataset.delete
+          if (!(await confirmDelete(name))) return
+
+          remove.disabled = true
+          try {
+            await api.remove(name)
+            await load()
+            FCRAFT.toast.success(`Screenshot "${name}" deleted.`)
+          } catch (error) {
+            FCRAFT.toast.error(error.message || 'Could not delete the screenshot.')
+            remove.disabled = false
+          }
+          return
+        }
+
         const download = event.target.closest('[data-download]')
         if (download) {
           if (!api?.download) {

@@ -1468,6 +1468,18 @@ ipcMain.handle('screenshots:download', async (event, value) => {
   return true
 })
 
+ipcMain.handle('screenshots:delete', async (_event, value) => {
+  const filePath = screenshotPath(value)
+  if (!filePath) throw new Error('Invalid screenshot name.')
+
+  await fs.promises.rm(filePath, { force: true })
+  const name = path.basename(filePath)
+  for (const key of screenshotThumbs.keys()) {
+    if (key.startsWith(`${name}:`)) screenshotThumbs.delete(key)
+  }
+  return true
+})
+
 ipcMain.handle('app:info', () => ({
   name: app.getName(),
   version: app.getVersion(),

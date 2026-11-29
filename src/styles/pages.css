@@ -301,10 +301,10 @@
   white-space: nowrap;
 }
 
-.screenshot-download {
+.screenshot-download,
+.screenshot-delete {
   position: absolute;
   top: 8px;
-  right: 8px;
   display: grid;
   width: 30px;
   height: 30px;
@@ -320,13 +320,28 @@
     opacity 0.15s ease;
 }
 
+.screenshot-download {
+  right: 46px;
+}
+
+.screenshot-delete {
+  right: 8px;
+}
+
 .screenshot-download:hover {
   background: rgba(139, 92, 246, 0.85);
   color: #fff;
   opacity: 1;
 }
 
-.screenshot-download:disabled {
+.screenshot-delete:hover {
+  background: rgba(220, 38, 38, 0.85);
+  color: #fff;
+  opacity: 1;
+}
+
+.screenshot-download:disabled,
+.screenshot-delete:disabled {
   cursor: default;
   opacity: 0.45;
 }
