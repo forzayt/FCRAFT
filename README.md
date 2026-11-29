@@ -58,7 +58,7 @@ Wallpapers are MP4 URLs listed in `walls.json`. The **Change** button opens a
 modal that lazy-loads previews; each visible video is downloaded into
 `<userData>/wallpapers` (with progress shown on its card) and played back from
 that local cache through the `wallpaper://` scheme. Selecting one saves the
-preference and applies it immediately. Cached videos show a **Cached** badge;
+preference and applies it immediately. Cached videos show a small green checkmark;
 uncached ones show a circular download progress ring, and downloads run one at
 a time. The **Wallpaper cache** row at the bottom of Settings shows the cache
 size and can delete it after confirmation.

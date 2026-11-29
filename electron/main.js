@@ -782,7 +782,7 @@ async function ensureWallpaper(sender, url) {
     await fs.promises.rename(partial, target)
     wallpaperProgress(sender, clean, 100)
     return { url: `wallpaper://local/${name}`, cached: false }
-  })().finally(() => wallpaperDownloads.delete(clean))
+  }).finally(() => wallpaperDownloads.delete(clean))
 
   wallpaperDownloads.set(clean, task)
   return task
