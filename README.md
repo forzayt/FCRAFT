@@ -39,9 +39,8 @@ paths, media streaming and the preload bridge behave like a normal origin.
 - `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
 
 Worlds are local folders under `worlds/` at the project root (gitignored). The
-Worlds page lists them and **Add world** prompts for a name and creates the
-folder there. Each row has a delete button with confirmation. Errors such as
-duplicate names appear as an in-app toast.
+Worlds page lists them; each row has play and delete buttons. Put a save folder
+(containing `level.dat`) there to play it. Delete asks for confirmation.
 
 ## Login
 
