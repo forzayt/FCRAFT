@@ -65,6 +65,7 @@
 
   async function boot() {
     FCRAFT.background.apply(FCRAFT.background.get())
+    FCRAFT.wallpaper.apply()
     FCRAFT.audio.start()
 
     try {

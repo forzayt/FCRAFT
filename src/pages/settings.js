@@ -54,6 +54,16 @@
             <input class="range" type="range" min="0" max="100" value="${FCRAFT.background.get()}" data-bg-transparency />
           </div>
 
+          <div class="row-card">
+            <div class="grow">
+              <strong>Wallpaper</strong>
+              <small data-wallpaper-label></small>
+            </div>
+            <div class="java-actions">
+              <button class="pill-btn" type="button" data-wallpaper-change>Change</button>
+            </div>
+          </div>
+
           <div class="row-card java-row">
             <div class="grow">
               <strong>Java runtime</strong>
@@ -107,6 +117,17 @@
       if (unsubscribeMinecraft) {
         unsubscribeMinecraft()
         unsubscribeMinecraft = null
+      }
+
+      const wallpaperLabel = root.querySelector('[data-wallpaper-label]')
+      const wallpaperButton = root.querySelector('[data-wallpaper-change]')
+
+      if (wallpaperLabel) wallpaperLabel.textContent = FCRAFT.wallpaper.get()
+      if (wallpaperButton) {
+        wallpaperButton.addEventListener('click', async () => {
+          await FCRAFT.wallpaper.openPicker()
+          if (wallpaperLabel) wallpaperLabel.textContent = FCRAFT.wallpaper.get()
+        })
       }
 
       bindSwitches(root, (name, enabled) => {

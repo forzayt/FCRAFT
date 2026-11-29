@@ -27,6 +27,9 @@ contextBridge.exposeInMainWorld('fcraft', {
       return () => ipcRenderer.removeListener('minecraft:progress', listener)
     }
   },
+  walls: {
+    list: () => ipcRenderer.invoke('walls:list')
+  },
   worlds: {
     list: () => ipcRenderer.invoke('worlds:list'),
     create: (name) => ipcRenderer.invoke('worlds:create', name),

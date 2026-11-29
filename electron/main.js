@@ -30,6 +30,8 @@ const javaPaths = () => {
   }
 }
 
+const WALLS_FILE = path.join(ROOT, 'walls.json')
+
 const MINECRAFT_MANIFEST_URL = 'https://launchermeta.mojang.com/mc/game/version_manifest.json'
 const minecraftPaths = () => {
   const dir = path.join(app.getPath('userData'), 'minecraft')
@@ -621,6 +623,20 @@ async function uninstallMinecraft(sender, target) {
 ipcMain.handle('minecraft:check', () => checkMinecraft())
 ipcMain.handle('minecraft:install', (event) => installMinecraft(event.sender))
 ipcMain.handle('minecraft:uninstall', (event, info) => uninstallMinecraft(event.sender, info))
+
+// ---- wallpapers ---------------------------------------------------------
+
+ipcMain.handle('walls:list', async () => {
+  try {
+    const data = JSON.parse(await fs.promises.readFile(WALLS_FILE, 'utf8'))
+    if (!Array.isArray(data)) return []
+    return data
+      .filter((url) => typeof url === 'string' && /^https?:\/\//i.test(url.trim()))
+      .map((url) => url.trim())
+  } catch {
+    return []
+  }
+})
 
 // ---- local worlds -------------------------------------------------------
 

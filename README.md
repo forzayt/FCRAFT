@@ -22,7 +22,8 @@ paths, media streaming and the preload bridge behave like a normal origin.
 ## Layout
 
 - `index.html` — standalone "coming soon" page (not part of the app)
-- `resources/` — `logo.png`, `bg_video.mp4`, `bgm.mp3`
+- `resources/` — `logo.png`, `bgm.mp3`
+- `walls.json` — array of wallpaper video URLs; the first is the default
 - `electron/main.js` — window, `app://` protocol, IPC
 - `electron/preload.js` — sandboxed bridge exposed as `window.fcraft`
 - `src/index.html` — app shell (sidebar, titlebar, background video, background
@@ -50,8 +51,11 @@ is written to `<userData>/users/user.json` through IPC, so subsequent launches
 skip the login screen and the name appears in the profile chip on Home.
 
 Settings has **Background music** mute toggle, **Background transparency**
-slider, and a **Java runtime** row. The first two persist in `localStorage` and
-are restored on the next launch.
+slider, a **Wallpaper** picker, and a **Java runtime** row. The music, dimming
+and wallpaper choices persist in `localStorage` and are restored on launch.
+
+Wallpapers are MP4 URLs listed in `walls.json`. The **Change** button opens a
+modal that lazy-loads video previews; selecting one applies it immediately.
 
 If Java is missing, **Install Java** downloads and unpacks a Temurin 21 JRE
 inside `<userData>/java` entirely from the launcher (with a live progress bar);

@@ -5,7 +5,6 @@ window.FCRAFT = {
   icons: {},
   username: '',
   resources: {
-    logo: '../resources/logo.png',
-    video: '../resources/bg_video.mp4'
+    logo: '../resources/logo.png'
   }
 }
