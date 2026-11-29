@@ -6,6 +6,15 @@
   z-index: 30;
   display: grid;
   grid-template-columns: 50% 50%;
+  transition:
+    opacity 0.32s var(--ease),
+    transform 0.32s var(--ease);
+}
+
+.login.is-leaving {
+  opacity: 0;
+  transform: scale(1.015);
+  pointer-events: none;
 }
 
 .login[hidden] {

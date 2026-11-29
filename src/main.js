@@ -16,21 +16,36 @@
     location.reload()
   }
 
-  function startLauncher() {
+  function startLauncher(animated) {
     if (started) return
     started = true
 
-    document.body.classList.remove('login-mode')
-    loginEl.hidden = true
-    loginEl.innerHTML = ''
+    const finish = () => {
+      appEl.classList.remove('login-mode')
+      loginEl.classList.remove('is-leaving')
+      loginEl.hidden = true
+      loginEl.innerHTML = ''
 
-    sidebarEl.innerHTML = FCRAFT.components.sidebar.render()
-    FCRAFT.components.sidebar.mount(sidebarEl)
+      sidebarEl.innerHTML = FCRAFT.components.sidebar.render()
+      FCRAFT.components.sidebar.mount(sidebarEl)
 
-    titlebarEl.innerHTML = FCRAFT.components.titlebar.render()
-    FCRAFT.components.titlebar.mount(titlebarEl)
+      titlebarEl.innerHTML = FCRAFT.components.titlebar.render()
+      FCRAFT.components.titlebar.mount(titlebarEl)
 
-    FCRAFT.router.start()
+      FCRAFT.router.start()
+
+      appEl.classList.add('entering')
+      setTimeout(() => appEl.classList.remove('entering', 'switching'), 500)
+    }
+
+    if (animated) {
+      // Fade the login out first, then let the video expand behind the app.
+      appEl.classList.add('switching')
+      loginEl.classList.add('is-leaving')
+      setTimeout(finish, 320)
+    } else {
+      finish()
+    }
   }
 
   function showLogin() {
@@ -44,7 +59,7 @@
 
     FCRAFT.login.mount(loginEl, (username) => {
       FCRAFT.username = username
-      startLauncher()
+      startLauncher(true)
     })
   }
 
@@ -55,7 +70,7 @@
       const saved = await window.fcraft?.user?.get()
       if (saved && saved.username) {
         FCRAFT.username = saved.username
-        startLauncher()
+        startLauncher(false)
         return
       }
     } catch {
