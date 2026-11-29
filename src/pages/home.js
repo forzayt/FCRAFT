@@ -47,14 +47,12 @@
             <div class="stat">
               <span class="stat-icon">${icon('layers')}</span>
               <span class="stat-body">
-                <span class="stat-label">Online Servers</span>
                 <span class="stat-value">24 <span class="live"><i></i>Live</span></span>
               </span>
             </div>
             <div class="stat">
               <span class="stat-icon">${icon('cloud')}</span>
               <span class="stat-body">
-                <span class="stat-label">Total Players</span>
                 <span class="stat-value">12.5K+ <span class="trend">${icon('arrowUp', 'ico ico--xs')}+12%</span></span>
               </span>
             </div>
