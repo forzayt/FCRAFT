@@ -3,6 +3,7 @@
 
   let unsubscribeJava = null
   let unsubscribeMinecraft = null
+  let unsubscribeWalls = null
   let minecraftInfo = null
 
   const progressEls = (root, prefix) => ({
@@ -135,6 +136,10 @@
         unsubscribeMinecraft()
         unsubscribeMinecraft = null
       }
+      if (unsubscribeWalls) {
+        unsubscribeWalls()
+        unsubscribeWalls = null
+      }
 
       const wallpaperLabel = root.querySelector('[data-wallpaper-label]')
       const wallpaperButton = root.querySelector('[data-wallpaper-change]')
@@ -164,6 +169,12 @@
       }
 
       refreshCacheSize()
+
+      if (cacheApi?.onProgress) {
+        unsubscribeWalls = cacheApi.onProgress(({ percent }) => {
+          if (percent >= 100) refreshCacheSize()
+        })
+      }
 
       if (cacheButton && cacheApi?.clear) {
         cacheButton.addEventListener('click', () => {

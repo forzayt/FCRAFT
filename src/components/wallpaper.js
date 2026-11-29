@@ -91,9 +91,8 @@
             const isCached = cached[index] === true
             return `<button class="wallpaper-card${url === current ? ' is-selected' : ''}${isCached ? '' : ' is-loading'}" type="button" data-url="${encodeURIComponent(url)}">
               <video class="wallpaper-preview" muted loop playsinline preload="none" data-src="${encodeURIComponent(url)}"></video>
-              <span class="wallpaper-badge"${isCached ? '' : ' hidden'} role="img" aria-label="Cached" title="Cached">✓</span>
               <span class="wallpaper-ring" hidden><span data-ring>0%</span></span>
-              <span class="wallpaper-label">${isCached ? 'Ready' : 'Queued…'}</span>
+              <span class="wallpaper-label">${isCached ? '' : 'Queued…'}</span>
             </button>`
           }
         )
@@ -124,10 +123,8 @@
 
           if (percent >= 100) {
             card.classList.remove('is-loading')
-            const badge = card.querySelector('.wallpaper-badge')
-            if (badge) badge.hidden = false
             if (ring) ring.hidden = true
-            if (label) label.textContent = 'Ready'
+            if (label) label.textContent = ''
           }
         })
       }
@@ -164,7 +161,7 @@
               video.load()
               video.play().catch(() => {})
               card?.classList.remove('is-loading')
-              if (label) label.textContent = source.startsWith('wallpaper:') ? 'Ready' : 'Streaming'
+              if (label) label.textContent = source.startsWith('wallpaper:') ? '' : 'Streaming'
             })
           })
         },
