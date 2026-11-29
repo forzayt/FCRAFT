@@ -74,7 +74,15 @@
           <p class="hero-tagline">Join the ultimate Minecraft experience!</p>
           <p class="hero-copy">Explore, build, and play with your friends on our amazing community server.</p>
           <div class="hero-actions">
-            <button class="btn btn-primary" type="button" data-play>${icon('play', 'ico ico--btn')}Play Now</button>
+            <button class="btn btn-primary" type="button" data-play>${icon('play', 'ico ico--btn')}<span data-play-label>Play Now</span></button>
+          </div>
+
+          <div class="launch-progress" data-launch-progress hidden>
+            <div class="launch-progress-track"><div class="launch-progress-fill" data-launch-fill></div></div>
+            <div class="launch-progress-meta">
+              <span data-launch-stage>Preparing…</span>
+              <span data-launch-percent>0%</span>
+            </div>
           </div>
         </div>
 
@@ -85,8 +93,57 @@
     mount(root) {
       const play = root.querySelector('[data-play]')
       if (play) {
-        play.addEventListener('click', () => {
-          location.hash = '#/worlds'
+        play.addEventListener('click', async () => {
+          const game = window.fcraft?.game
+          if (!game) {
+            FCRAFT.toast.error('Game launch is unavailable in this window.')
+            return
+          }
+
+          const progressEl = root.querySelector('[data-launch-progress]')
+          const fill = root.querySelector('[data-launch-fill]')
+          const stage = root.querySelector('[data-launch-stage]')
+          const percent = root.querySelector('[data-launch-percent]')
+          const label = play.querySelector('[data-play-label]')
+
+          const update = (value, text, detail) => {
+            if (!progressEl || !fill || !stage || !percent) return
+            const amount = Math.min(100, Math.max(0, Math.round(Number(value) || 0)))
+            progressEl.hidden = false
+            fill.style.width = `${amount}%`
+            percent.textContent = `${amount}%`
+            stage.textContent = detail ? `${text} · ${detail}` : text
+          }
+
+          const stops = []
+          if (game.onProgress) {
+            stops.push(
+              game.onProgress(({ percent: value, stage: text, detail }) => update(value, text, detail))
+            )
+          }
+          if (window.fcraft?.java?.onProgress) {
+            stops.push(
+              window.fcraft.java.onProgress(({ percent: value, stage: text, detail }) => {
+                update(Math.max(2, Math.min(5, Math.round((Number(value) || 0) / 20))), text, detail)
+              })
+            )
+          }
+
+          play.disabled = true
+          if (label) label.textContent = 'Launching…'
+          if (progressEl) progressEl.hidden = false
+
+          try {
+            await game.launch(FCRAFT.username)
+            FCRAFT.toast.success('Minecraft launched.')
+          } catch (error) {
+            FCRAFT.toast.error(error.message || 'Could not launch Minecraft.')
+          } finally {
+            stops.forEach((stop) => stop())
+            play.disabled = false
+            if (label) label.textContent = 'Play Now'
+            if (progressEl) progressEl.hidden = true
+          }
         })
       }
 

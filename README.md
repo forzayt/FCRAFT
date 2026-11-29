@@ -38,9 +38,11 @@ paths, media streaming and the preload bridge behave like a normal origin.
 - `src/pages/login/` — `login.js` + `login.css` (username-only entry screen)
 - `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
 
-Worlds are local folders under `worlds/` at the project root (gitignored). The
-Worlds page lists them; each row has play and delete buttons. Put a save folder
-(containing `level.dat`) there to play it. Delete asks for confirmation.
+The Worlds page lists real Minecraft saves from
+`<userData>/minecraft/game/saves` (`C:\Users\Forza\AppData\Roaming\fcraft\`
+on this machine). Only folders containing `level.dat` are shown. There is no
+play button on that page; use **Play Now** on Home to start the game. The
+delete button removes a save after confirmation.
 
 ## Login
 
@@ -50,8 +52,9 @@ is written to `<userData>/users/user.json` through IPC, so subsequent launches
 skip the login screen and the name appears in the profile chip on Home.
 
 Settings has **Background music** mute toggle, **Background transparency**
-slider, a **Wallpaper** picker, and a **Java runtime** row. The music, dimming
-and wallpaper choices persist in `localStorage` and are restored on launch.
+slider, a **Wallpaper** picker, **Java** and **Minecraft** runtime rows, and a
+**Wallpaper cache** row. The music, dimming and wallpaper choices persist in
+`localStorage` and are restored on launch.
 
 Wallpapers are MP4 URLs listed in `walls.json`. The **Change** button opens a
 modal that lazy-loads previews; each visible video is downloaded into
@@ -78,14 +81,13 @@ install, only that version's folder under `%APPDATA%/.minecraft/versions`
 (saves, mods and other versions are untouched). Both removals show the same
 live progress bar as installation.
 
-Each world row has a play button. On first launch the launcher prepares the
-version's libraries, natives and asset index in `<userData>/minecraft`, then
-starts the game with the saved username. A junction links
-`worlds/<name>` to the game's `saves` folder, so edits stay in the project
-folder. Versions that support quick play open the world directly; the progress
-strip above the list shows download and startup stages. If the folder has no
-`level.dat`, Minecraft opens to the main menu so a new world can be created
-there. Java is upgraded automatically when a version needs a newer major.
+**Play Now** on Home launches Minecraft directly with the saved username; it
+does not navigate to the Worlds page. On first launch the launcher prepares the
+version's libraries, natives and assets in `<userData>/minecraft`, upgrading
+Java automatically when the version needs a newer major. The progress strip
+below the button shows download and startup stages. The game uses
+`<userData>/minecraft/game` as its game directory, so any worlds created in
+gameplay appear on the Worlds page.
 
 Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for
 confirmation, deletes the JSON file and reloads into the login screen.

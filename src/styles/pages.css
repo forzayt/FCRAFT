@@ -157,7 +157,7 @@
   display: none;
 }
 
-/* ---- worlds ---------------------------------------------------------- */
+/* ---- launch progress + worlds --------------------------------------- */
 
 .launch-progress {
   margin-top: 14px;
@@ -204,7 +204,6 @@
   text-align: center;
 }
 
-.world-play,
 .world-delete {
   display: grid;
   width: 34px;
@@ -218,17 +217,11 @@
     color 0.15s ease;
 }
 
-.world-play:hover {
-  background: rgba(139, 92, 246, 0.18);
-  color: #c4b5fd;
-}
-
 .world-delete:hover {
   background: rgba(220, 38, 38, 0.16);
   color: #fca5a5;
 }
 
-.world-play:disabled,
 .world-delete:disabled {
   cursor: default;
   opacity: 0.45;

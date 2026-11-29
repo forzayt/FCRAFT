@@ -706,12 +706,16 @@ const GAME_OS =
   process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'osx' : 'linux'
 const GAME_ARCH = { x64: 'x86_64', ia32: 'x86', arm64: 'arm64' }[process.arch] || process.arch
 
+function savesDir() {
+  return path.join(minecraftPaths().dir, 'game', 'saves')
+}
+
 function gamePaths(version) {
   const { dir } = minecraftPaths()
   const gameDir = path.join(dir, 'game')
   return {
     gameDir,
-    saves: path.join(gameDir, 'saves'),
+    saves: savesDir(),
     libraries: path.join(dir, 'libraries'),
     natives: path.join(dir, 'natives', version),
     assets: path.join(dir, 'assets'),
@@ -1012,43 +1016,6 @@ async function ensureGameFiles(sender, meta, version, paths) {
     .map((relative) => path.join(paths.libraries, relative))
 }
 
-async function linkWorld(version, name) {
-  const { saves } = gamePaths(version)
-  await fs.promises.mkdir(saves, { recursive: true })
-
-  const target = path.resolve(path.join(WORLDS_DIR, name))
-  const link = path.join(saves, name)
-  let stat = null
-
-  try {
-    stat = await fs.promises.lstat(link)
-  } catch {
-    // No existing link.
-  }
-
-  if (stat) {
-    if (stat.isSymbolicLink()) {
-      let current = null
-      try {
-        current = await fs.promises.realpath(link)
-      } catch {
-        // Broken link; replace it below.
-      }
-      if (current === target) return true
-      await fs.promises.unlink(link)
-    } else if (stat.isDirectory()) {
-      const entries = await fs.promises.readdir(link)
-      if (entries.length) return false
-      await fs.promises.rmdir(link)
-    } else {
-      await fs.promises.rm(link, { force: true })
-    }
-  }
-
-  await fs.promises.symlink(target, link, process.platform === 'win32' ? 'junction' : 'dir')
-  return true
-}
-
 function offlineUuid(username) {
   const digest = crypto.createHash('md5').update(`OfflinePlayer:${username}`).digest()
   digest[6] = (digest[6] & 0x0f) | 0x30
@@ -1057,18 +1024,7 @@ function offlineUuid(username) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
-async function launchWorld(sender, value, playerName) {
-  const name = validWorldName(value)
-  if (!name) throw new Error('Enter a valid world name.')
-
-  const worldDir = path.join(WORLDS_DIR, name)
-  try {
-    const stat = await fs.promises.stat(worldDir)
-    if (!stat.isDirectory()) throw new Error('Not a folder')
-  } catch {
-    throw new Error(`World "${name}" was not found.`)
-  }
-
+async function launchGame(sender, playerName) {
   gameProgress(sender, 1, 'Checking runtime', 'Java and Minecraft')
   const mc = await checkMinecraft()
   if (!mc.installed) throw new Error('Minecraft is not installed. Install it from Settings first.')
@@ -1088,9 +1044,7 @@ async function launchWorld(sender, value, playerName) {
 
   const libraryJars = await ensureGameFiles(sender, meta, mc.version, paths)
 
-  gameProgress(sender, 90, 'Preparing world', name)
-  const linked = await linkWorld(mc.version, name)
-  if (!linked) throw new Error(`Could not attach "${name}" to the game directory.`)
+  gameProgress(sender, 90, 'Preparing game', mc.version)
 
   const player = String(playerName || 'Player').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'Player'
   const classpath = [mc.path, ...libraryJars].join(path.delimiter)
@@ -1117,10 +1071,6 @@ async function launchWorld(sender, value, playerName) {
     jvmArgs.push('-cp', classpath)
   }
 
-  const hasSave = fs.existsSync(path.join(worldDir, 'level.dat'))
-  const supportsQuickPlay = JSON.stringify(meta.arguments?.game || '').includes(
-    '--quickPlaySingleplayer'
-  )
   const gameArgs = [
     '--username',
     player,
@@ -1142,8 +1092,6 @@ async function launchWorld(sender, value, playerName) {
     'FCRAFT'
   ]
 
-  if (supportsQuickPlay && hasSave) gameArgs.push('--quickPlaySingleplayer', name)
-
   gameProgress(sender, 98, 'Starting Minecraft', mc.version)
   const child = spawn(
     java.path,
@@ -1161,11 +1109,11 @@ async function launchWorld(sender, value, playerName) {
   child.on('error', () => {})
   child.unref()
 
-  gameProgress(sender, 100, 'Minecraft launched', name)
-  return { version: mc.version, world: name, quickPlay: supportsQuickPlay && hasSave }
+  gameProgress(sender, 100, 'Minecraft launched', mc.version)
+  return { version: mc.version }
 }
 
-ipcMain.handle('game:launch', (event, name, player) => launchWorld(event.sender, name, player))
+ipcMain.handle('game:launch', (event, player) => launchGame(event.sender, player))
 
 // ---- wallpapers ---------------------------------------------------------
 
@@ -1301,9 +1249,7 @@ ipcMain.handle('walls:clearCache', async () => {
   return true
 })
 
-// ---- local worlds -------------------------------------------------------
-
-const WORLDS_DIR = path.join(ROOT, 'worlds')
+// ---- Minecraft saves ----------------------------------------------------
 
 function validWorldName(value) {
   const name = String(value || '').trim()
@@ -1315,38 +1261,27 @@ function validWorldName(value) {
 
 ipcMain.handle('worlds:list', async () => {
   try {
-    await fs.promises.mkdir(WORLDS_DIR, { recursive: true })
-    const entries = await fs.promises.readdir(WORLDS_DIR, { withFileTypes: true })
-    return entries
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort((a, b) => a.localeCompare(b))
+    const dir = savesDir()
+    await fs.promises.mkdir(dir, { recursive: true })
+    const entries = await fs.promises.readdir(dir, { withFileTypes: true })
+    const worlds = []
+
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      if (fs.existsSync(path.join(dir, entry.name, 'level.dat'))) worlds.push(entry.name)
+    }
+
+    return worlds.sort((a, b) => a.localeCompare(b))
   } catch {
     return []
   }
-})
-
-ipcMain.handle('worlds:create', async (_event, value) => {
-  const name = validWorldName(value)
-  if (!name) throw new Error('Enter a valid world name.')
-
-  await fs.promises.mkdir(WORLDS_DIR, { recursive: true })
-
-  try {
-    await fs.promises.mkdir(path.join(WORLDS_DIR, name))
-  } catch (error) {
-    if (error.code === 'EEXIST') throw new Error('A world with that name already exists.')
-    throw error
-  }
-
-  return name
 })
 
 ipcMain.handle('worlds:delete', async (_event, value) => {
   const name = validWorldName(value)
   if (!name) throw new Error('Enter a valid world name.')
 
-  await fs.promises.rm(path.join(WORLDS_DIR, name), { recursive: true, force: true })
+  await fs.promises.rm(path.join(savesDir(), name), { recursive: true, force: true })
   return name
 })
 

@@ -28,7 +28,7 @@ contextBridge.exposeInMainWorld('fcraft', {
     }
   },
   game: {
-    launch: (world, player) => ipcRenderer.invoke('game:launch', world, player),
+    launch: (player) => ipcRenderer.invoke('game:launch', player),
     onProgress: (callback) => {
       const listener = (_event, data) => callback(data)
       ipcRenderer.on('game:progress', listener)
@@ -49,7 +49,6 @@ contextBridge.exposeInMainWorld('fcraft', {
   },
   worlds: {
     list: () => ipcRenderer.invoke('worlds:list'),
-    create: (name) => ipcRenderer.invoke('worlds:create', name),
     remove: (name) => ipcRenderer.invoke('worlds:delete', name)
   },
   win: {
