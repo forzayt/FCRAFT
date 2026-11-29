@@ -13,8 +13,6 @@
       "'": '&#39;'
     })[char])
 
-  const shotUrl = (name) => `screenshot:///${encodeURIComponent(name)}`
-
   function closePreview() {
     if (!activeOverlay) return
 
@@ -24,14 +22,29 @@
     overlay.remove()
   }
 
-  function openPreview(name) {
+  async function openPreview(name) {
+    const api = window.fcraft?.screenshots
+    if (!api?.get) {
+      FCRAFT.toast.error('Screenshot preview is unavailable in this window.')
+      return
+    }
+
+    let src
+
+    try {
+      src = await api.get(name)
+    } catch (error) {
+      FCRAFT.toast.error(error.message || 'Could not open that screenshot.')
+      return
+    }
+
     closePreview()
 
     const overlay = document.createElement('div')
     overlay.className = 'shot-overlay'
     overlay.innerHTML = `<div class="shot-viewer" role="dialog" aria-modal="true" aria-label="${escapeHtml(name)}">
       <button class="shot-close" type="button" aria-label="Close preview">${icon('winClose', 'ico ico--sm')}</button>
-      <img src="${shotUrl(name)}" alt="${escapeHtml(name)}" />
+      <img src="${src}" alt="${escapeHtml(name)}" />
       <span>${escapeHtml(name)}</span>
     </div>`
     document.body.appendChild(overlay)
@@ -72,16 +85,16 @@
       if (!grid || !empty) return
 
       const load = async () => {
-        const names = api ? await api.list() : []
-        grid.innerHTML = names
+        const items = api ? await api.list() : []
+        grid.innerHTML = items
           .map(
-            (name) => `<button class="screenshot-card" type="button" data-shot="${escapeHtml(name)}" aria-label="View ${escapeHtml(name)}">
-              <img src="${shotUrl(name)}" alt="${escapeHtml(name)}" loading="lazy" />
-              <span>${escapeHtml(name)}</span>
+            (item) => `<button class="screenshot-card" type="button" data-shot="${escapeHtml(item.name)}" aria-label="View ${escapeHtml(item.name)}">
+              <img src="${item.thumb}" alt="${escapeHtml(item.name)}" />
+              <span>${escapeHtml(item.name)}</span>
             </button>`
           )
           .join('')
-        empty.hidden = names.length !== 0
+        empty.hidden = items.length !== 0
       }
 
       if (unsubscribeScreenshots) {

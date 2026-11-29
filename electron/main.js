@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, protocol, shell } = require('electron')
+const { app, BrowserWindow, Menu, ipcMain, protocol, shell, nativeImage } = require('electron')
 const { execFile, spawn } = require('node:child_process')
 const crypto = require('node:crypto')
 const dns = require('node:dns')
@@ -75,15 +75,6 @@ protocol.registerSchemesAsPrivileged([
   },
   {
     scheme: 'wallpaper',
-    privileges: {
-      standard: true,
-      secure: true,
-      supportFetchAPI: true,
-      stream: true
-    }
-  },
-  {
-    scheme: 'screenshot',
     privileges: {
       standard: true,
       secure: true,
@@ -216,45 +207,6 @@ async function handleWallpaperRequest(request) {
       'Content-Type': 'video/mp4',
       'Content-Length': String(stats.size),
       'Accept-Ranges': 'bytes'
-    }
-  })
-}
-
-// Minecraft screenshots are served from userData through a read-only scheme so
-// the renderer can display them without touching the filesystem directly.
-async function handleScreenshotRequest(request) {
-  let name
-
-  try {
-    name = path.basename(decodeURIComponent(new URL(request.url).pathname))
-  } catch {
-    return new Response('Bad request', { status: 400 })
-  }
-
-  if (!/^[^\\/]+\.(png|jpe?g|webp)$/i.test(name)) {
-    return new Response('Not found', { status: 404 })
-  }
-
-  const dir = screenshotsDir()
-  const filePath = path.resolve(path.join(dir, name))
-  if (!isInside(filePath, dir)) return new Response('Not found', { status: 404 })
-
-  let stats
-
-  try {
-    stats = await fs.promises.stat(filePath)
-  } catch {
-    return new Response('Not found', { status: 404 })
-  }
-
-  if (!stats.isFile()) return new Response('Not found', { status: 404 })
-
-  const type = MIME_TYPES[path.extname(filePath).toLowerCase()] || 'image/png'
-  return new Response(Readable.toWeb(fs.createReadStream(filePath)), {
-    status: 200,
-    headers: {
-      'Content-Type': type,
-      'Content-Length': String(stats.size)
     }
   })
 }
@@ -1440,6 +1392,17 @@ function ensureScreenshotsWatcher() {
   return screenshotsWatchPromise
 }
 
+const screenshotThumbs = new Map()
+
+function screenshotPath(value) {
+  const name = String(value || '')
+  if (!/^[^\\/]+\.(png|jpe?g|webp)$/i.test(name)) return null
+
+  const dir = screenshotsDir()
+  const target = path.resolve(path.join(dir, name))
+  return isInside(target, dir) ? target : null
+}
+
 ipcMain.handle('screenshots:list', async () => {
   try {
     await ensureScreenshotsWatcher()
@@ -1451,19 +1414,40 @@ ipcMain.handle('screenshots:list', async () => {
       if (!entry.isFile() || !/\.(png|jpe?g|webp)$/i.test(entry.name)) continue
 
       try {
-        const stat = await fs.promises.stat(path.join(dir, entry.name))
-        files.push({ name: entry.name, modified: stat.mtimeMs })
+        const filePath = path.join(dir, entry.name)
+        const stat = await fs.promises.stat(filePath)
+        const key = `${entry.name}:${stat.size}:${stat.mtimeMs}`
+        let thumb = screenshotThumbs.get(key)
+
+        if (!thumb) {
+          const image = nativeImage.createFromPath(filePath)
+          if (image.isEmpty()) continue
+          thumb = image.resize({ width: 360 }).toDataURL()
+          screenshotThumbs.set(key, thumb)
+          if (screenshotThumbs.size > 120) {
+            screenshotThumbs.delete(screenshotThumbs.keys().next().value)
+          }
+        }
+
+        files.push({ name: entry.name, thumb, modified: stat.mtimeMs })
       } catch {
-        // Ignore files that disappear while we are listing them.
+        // Ignore files that disappear or cannot be decoded.
       }
     }
 
-    return files
-      .sort((a, b) => b.modified - a.modified)
-      .map((file) => file.name)
+    return files.sort((a, b) => b.modified - a.modified)
   } catch {
     return []
   }
+})
+
+ipcMain.handle('screenshots:get', async (_event, value) => {
+  const filePath = screenshotPath(value)
+  if (!filePath) throw new Error('Invalid screenshot name.')
+
+  const image = nativeImage.createFromPath(filePath)
+  if (image.isEmpty()) throw new Error('Screenshot could not be read.')
+  return image.toDataURL()
 })
 
 ipcMain.handle('app:info', () => ({
@@ -1499,7 +1483,6 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
   protocol.handle('app', handleAppRequest)
   protocol.handle('wallpaper', handleWallpaperRequest)
-  protocol.handle('screenshot', handleScreenshotRequest)
   createWindow()
 
   app.on('activate', () => {
