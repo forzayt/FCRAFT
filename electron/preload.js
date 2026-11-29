@@ -56,6 +56,14 @@ contextBridge.exposeInMainWorld('fcraft', {
       return () => ipcRenderer.removeListener('worlds:changed', listener)
     }
   },
+  screenshots: {
+    list: () => ipcRenderer.invoke('screenshots:list'),
+    onChange: (callback) => {
+      const listener = () => callback()
+      ipcRenderer.on('screenshots:changed', listener)
+      return () => ipcRenderer.removeListener('screenshots:changed', listener)
+    }
+  },
   win: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),

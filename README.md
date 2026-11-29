@@ -34,7 +34,7 @@ paths, media streaming and the preload bridge behave like a normal origin.
 - `src/router.js` — hash router (`#/home`, `#/worlds`, `#/settings`, …)
 - `src/components/` — `icons`, `avatar`, `wordmark`, `switch`, `page`,
   `sidebar`, `titlebar`, `audio`, `background`
-- `src/pages/` — `home`, `worlds`, `settings`, `about`
+- `src/pages/` — `home`, `worlds`, `screenshots`, `settings`, `about`
 - `src/pages/login/` — `login.js` + `login.css` (username-only entry screen)
 - `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
 
@@ -44,6 +44,12 @@ on this machine). Only folders containing `level.dat` are shown. There is no
 play button on that page; use **Play Now** on Home to start the game. The
 list refreshes automatically when that folder changes. The delete button
 removes a save after confirmation.
+
+The **Screenshots** page below Worlds shows PNG/JPG/WebP images from
+`<userData>/minecraft/game/screenshots`, newest first. It refreshes
+automatically as Minecraft saves new screenshots, and clicking a thumbnail
+opens a full-size preview. A hint on the page reminds you to press **F2**
+in game to capture one.
 
 ## Login
 

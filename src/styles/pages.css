@@ -197,7 +197,8 @@
   filter: none;
 }
 
-.worlds-empty {
+.worlds-empty,
+.screenshots-empty {
   margin: 24px 0 0;
   font-size: 12.5px;
   color: var(--muted);
@@ -225,6 +226,123 @@
 .world-delete:disabled {
   cursor: default;
   opacity: 0.45;
+}
+
+/* ---- screenshots ------------------------------------------------------ */
+
+.screenshots-hint {
+  margin: 20px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.screenshots-hint kbd {
+  display: inline-block;
+  min-width: 22px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 6px;
+  color: #c4b5fd;
+  font: inherit;
+  text-align: center;
+}
+
+.screenshot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.screenshot-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(18, 14, 26, 0.55);
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.screenshot-card:hover {
+  border-color: rgba(139, 92, 246, 0.5);
+  transform: translateY(-2px);
+}
+
+.screenshot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.screenshot-card span {
+  display: block;
+  overflow: hidden;
+  padding: 9px 11px;
+  font-size: 11px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  padding: 40px;
+  place-items: center;
+  background: rgba(6, 4, 10, 0.86);
+  backdrop-filter: blur(10px);
+}
+
+.shot-viewer {
+  position: relative;
+  display: flex;
+  max-width: min(1100px, 92vw);
+  max-height: 88vh;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shot-viewer img {
+  max-width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.shot-viewer > span {
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.shot-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #1b1228;
+  color: var(--muted);
+}
+
+.shot-close:hover {
+  color: #c4b5fd;
 }
 
 .text-input {

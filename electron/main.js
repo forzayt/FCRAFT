@@ -43,6 +43,7 @@ const minecraftPaths = () => {
     info: path.join(dir, 'installed.json')
   }
 }
+const screenshotsDir = () => path.join(minecraftPaths().dir, 'game', 'screenshots')
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -74,6 +75,15 @@ protocol.registerSchemesAsPrivileged([
   },
   {
     scheme: 'wallpaper',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true
+    }
+  },
+  {
+    scheme: 'screenshot',
     privileges: {
       standard: true,
       secure: true,
@@ -206,6 +216,45 @@ async function handleWallpaperRequest(request) {
       'Content-Type': 'video/mp4',
       'Content-Length': String(stats.size),
       'Accept-Ranges': 'bytes'
+    }
+  })
+}
+
+// Minecraft screenshots are served from userData through a read-only scheme so
+// the renderer can display them without touching the filesystem directly.
+async function handleScreenshotRequest(request) {
+  let name
+
+  try {
+    name = path.basename(decodeURIComponent(new URL(request.url).pathname))
+  } catch {
+    return new Response('Bad request', { status: 400 })
+  }
+
+  if (!/^[^\\/]+\.(png|jpe?g|webp)$/i.test(name)) {
+    return new Response('Not found', { status: 404 })
+  }
+
+  const dir = screenshotsDir()
+  const filePath = path.resolve(path.join(dir, name))
+  if (!isInside(filePath, dir)) return new Response('Not found', { status: 404 })
+
+  let stats
+
+  try {
+    stats = await fs.promises.stat(filePath)
+  } catch {
+    return new Response('Not found', { status: 404 })
+  }
+
+  if (!stats.isFile()) return new Response('Not found', { status: 404 })
+
+  const type = MIME_TYPES[path.extname(filePath).toLowerCase()] || 'image/png'
+  return new Response(Readable.toWeb(fs.createReadStream(filePath)), {
+    status: 200,
+    headers: {
+      'Content-Type': type,
+      'Content-Length': String(stats.size)
     }
   })
 }
@@ -1339,6 +1388,84 @@ ipcMain.handle('worlds:delete', async (_event, value) => {
   return name
 })
 
+// ---- screenshots --------------------------------------------------------
+
+let screenshotsWatcher = null
+let screenshotsWatchPromise = null
+let screenshotsWatchTimer = null
+
+function notifyScreenshotsChanged() {
+  for (const win of BrowserWindow.getAllWindows()) {
+    try {
+      win.webContents.send('screenshots:changed')
+    } catch {
+      // The window may be closing.
+    }
+  }
+}
+
+function ensureScreenshotsWatcher() {
+  if (screenshotsWatcher) return Promise.resolve()
+  if (screenshotsWatchPromise) return screenshotsWatchPromise
+
+  screenshotsWatchPromise = (async () => {
+    const dir = screenshotsDir()
+    await fs.promises.mkdir(dir, { recursive: true })
+    if (screenshotsWatcher) return
+
+    try {
+      const watcher = fs.watch(
+        dir,
+        { persistent: true, recursive: process.platform === 'win32' },
+        () => {
+          clearTimeout(screenshotsWatchTimer)
+          screenshotsWatchTimer = setTimeout(notifyScreenshotsChanged, 200)
+        }
+      )
+
+      watcher.on('error', () => {
+        watcher.close()
+        if (screenshotsWatcher === watcher) screenshotsWatcher = null
+        setTimeout(() => ensureScreenshotsWatcher().catch(() => {}), 1000)
+      })
+
+      screenshotsWatcher = watcher
+    } catch {
+      // Watching is best-effort; the page still refreshes when it opens.
+    }
+  })().finally(() => {
+    screenshotsWatchPromise = null
+  })
+
+  return screenshotsWatchPromise
+}
+
+ipcMain.handle('screenshots:list', async () => {
+  try {
+    await ensureScreenshotsWatcher()
+    const dir = screenshotsDir()
+    const entries = await fs.promises.readdir(dir, { withFileTypes: true })
+    const files = []
+
+    for (const entry of entries) {
+      if (!entry.isFile() || !/\.(png|jpe?g|webp)$/i.test(entry.name)) continue
+
+      try {
+        const stat = await fs.promises.stat(path.join(dir, entry.name))
+        files.push({ name: entry.name, modified: stat.mtimeMs })
+      } catch {
+        // Ignore files that disappear while we are listing them.
+      }
+    }
+
+    return files
+      .sort((a, b) => b.modified - a.modified)
+      .map((file) => file.name)
+  } catch {
+    return []
+  }
+})
+
 ipcMain.handle('app:info', () => ({
   name: app.getName(),
   version: app.getVersion(),
@@ -1372,6 +1499,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
   protocol.handle('app', handleAppRequest)
   protocol.handle('wallpaper', handleWallpaperRequest)
+  protocol.handle('screenshot', handleScreenshotRequest)
   createWindow()
 
   app.on('activate', () => {
