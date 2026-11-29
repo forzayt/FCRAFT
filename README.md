@@ -77,14 +77,20 @@ A hint on the page reminds you to press **F2** in game to capture one.
 While signed in, `electron/screenshot-manager.js` syncs that folder with a
 private GitHub repository named `fcraft_screenshots` owned by the authenticated
 GitHub user (the repo is created if it does not exist). New or changed local
-images upload automatically through a debounced file watcher, and the remote
-repo is polled every 30 seconds so missing files are downloaded through the raw
-API (large PNGs included). A newly created empty repo is handled correctly and
-immediately receives the local screenshots. Deleting a screenshot locally also
-removes its GitHub copy. Everything uses the GitHub REST API with the login
-token — no git installation is required.
+images upload automatically through a debounced file watcher. A newly created
+empty repo is handled correctly and immediately receives the local screenshots.
+Deleting a screenshot locally also removes its GitHub copy.
 
-A small live status pill sits next to the **Screenshots** title. It shows
+Pushing is automatic; **pulling never happens on its own**. A **Sync** button at
+the top of the page triggers a pull, and it only works when the local screenshots
+folder is empty — that avoids re-downloading something you just deleted locally.
+If the folder is not empty, local files are still pushed and the status explains
+that pull was skipped.
+
+Everything uses the GitHub REST API with the login token — no git installation
+is required.
+
+A small live status pill sits next to the **Sync** button. It shows
 `Sync off`, `Connecting…`, `Syncing…`, `Pushing N files…`, `Pulling N files…`,
 the last `Synced HH:MM` time, or an error state. The indicator spins while work
 is in progress and turns green after a successful sync.

@@ -21,6 +21,12 @@
   flex: none;
 }
 
+.page-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .page-head h2 {
   margin: 0;
   font-size: 26px;

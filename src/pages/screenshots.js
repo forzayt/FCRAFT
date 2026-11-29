@@ -116,7 +116,10 @@
       return pageShell({
         title: 'Screenshots',
         subtitle: 'Images saved by Minecraft.',
-        headRight: `<div class="sync-status" data-sync-status data-state="off"><i aria-hidden="true"></i><span data-sync-label>Sync off</span></div>`,
+        headRight: `<div class="page-head-actions">
+          <button class="pill-btn" type="button" data-sync-now>Sync</button>
+          <div class="sync-status" data-sync-status data-state="off"><i aria-hidden="true"></i><span data-sync-label>Sync off</span></div>
+        </div>`,
         body: `<p class="screenshots-hint">In game, press <kbd>F2</kbd> to take a screenshot.</p>
           <p class="screenshots-empty" data-screenshots-empty hidden>No screenshots yet.</p>
           <div class="screenshot-grid" data-screenshot-grid></div>`
@@ -128,6 +131,7 @@
       const grid = root.querySelector('[data-screenshot-grid]')
       const empty = root.querySelector('[data-screenshots-empty]')
       const statusEl = root.querySelector('[data-sync-status]')
+      const syncButton = root.querySelector('[data-sync-now]')
       if (!grid || !empty) return
 
       const load = async () => {
@@ -170,6 +174,25 @@
       }
       if (api?.status) {
         api.status().then((status) => applySyncStatus(status, statusEl)).catch(() => {})
+      }
+
+      if (syncButton) {
+        syncButton.addEventListener('click', async () => {
+          if (!api?.sync) {
+            FCRAFT.toast.error('Sync is unavailable in this window.')
+            return
+          }
+
+          syncButton.disabled = true
+          try {
+            await api.sync()
+            await load()
+          } catch (error) {
+            FCRAFT.toast.error(error.message || 'Could not sync screenshots.')
+          } finally {
+            syncButton.disabled = false
+          }
+        })
       }
 
       grid.addEventListener('click', async (event) => {

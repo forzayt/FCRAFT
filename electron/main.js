@@ -1515,6 +1515,10 @@ const screenshotManager = new ScreenshotManager({
 })
 
 ipcMain.handle('screenshots:sync-status', () => screenshotManager.statusPayload())
+ipcMain.handle('screenshots:sync', async () => {
+  if (!authSession) throw new Error('Sign in with GitHub to sync screenshots.')
+  return screenshotManager.syncNow()
+})
 
 function ensureScreenshotsWatcher() {
   if (screenshotsWatcher) return Promise.resolve()

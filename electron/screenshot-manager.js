@@ -48,7 +48,7 @@ class ScreenshotManager {
     this.pollTimer = null
     this.running = false
     this.syncing = false
-    this.syncQueued = false
+    this.currentSyncPromise = null
   }
 
   repoUrl(suffix = '') {
@@ -230,18 +230,36 @@ class ScreenshotManager {
     }
   }
 
-  async sync() {
+  async sync(options = {}) {
     if (!this.running) return
 
-    if (this.syncing) {
-      this.syncQueued = true
-      return
+    const allowPull = Boolean(options.allowPull)
+
+    while (this.syncing && this.currentSyncPromise) {
+      await this.currentSyncPromise
     }
+    if (!this.running) return
 
     this.syncing = true
+    this.currentSyncPromise = this.runSync(allowPull).finally(() => {
+      this.syncing = false
+      this.currentSyncPromise = null
+    })
+
+    return this.currentSyncPromise
+  }
+
+  async syncNow() {
+    if (!this.running) await this.start()
+    if (!this.running) throw new Error('Sign in with GitHub to sync screenshots.')
+    return this.sync({ allowPull: true })
+  }
+
+  async runSync(allowPull) {
     this.setStatus('syncing', 'Syncing…')
 
     let failures = 0
+    let pullBlocked = false
 
     try {
       await this.ensureRepo()
@@ -270,8 +288,15 @@ class ScreenshotManager {
         if (changed) toUpload.push({ name, filePath, stat })
       }
 
+      if (allowPull && localNames.length > 0) {
+        pullBlocked = true
+      }
+
       const localSet = new Set(localNames)
-      const toDownload = [...this.remote.keys()].filter((name) => !localSet.has(name))
+      const toDownload =
+        allowPull && !pullBlocked
+          ? [...this.remote.keys()].filter((name) => !localSet.has(name))
+          : []
 
       if (toUpload.length) {
         this.setStatus('pushing', `Pushing ${toUpload.length} file${toUpload.length === 1 ? '' : 's'}…`)
@@ -297,11 +322,19 @@ class ScreenshotManager {
         }
       }
 
+      if (!this.running) return
+
       if (failures) {
         this.setStatus(
           'error',
           `${failures} file${failures === 1 ? '' : 's'} failed`,
           'Check the launcher console for details.'
+        )
+      } else if (pullBlocked) {
+        this.setStatus(
+          'error',
+          'Pull needs an empty folder',
+          'Local screenshots were still pushed. Remove them, then press Sync to pull.'
         )
       } else {
         const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -310,12 +343,6 @@ class ScreenshotManager {
     } catch (error) {
       console.warn(`[screenshot-manager] sync failed: ${error.message}`)
       this.setStatus('error', error.message || 'Sync failed')
-    } finally {
-      this.syncing = false
-      if (this.syncQueued) {
-        this.syncQueued = false
-        void this.sync()
-      }
     }
   }
 

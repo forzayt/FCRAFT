@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld('fcraft', {
     download: (name) => ipcRenderer.invoke('screenshots:download', name),
     remove: (name) => ipcRenderer.invoke('screenshots:delete', name),
     status: () => ipcRenderer.invoke('screenshots:sync-status'),
+    sync: () => ipcRenderer.invoke('screenshots:sync'),
     onChange: (callback) => {
       const listener = () => callback()
       ipcRenderer.on('screenshots:changed', listener)
