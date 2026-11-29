@@ -44,8 +44,8 @@ video fills the left half, the right half holds a username-only form. The name
 is written to `<userData>/users/user.json` through IPC, so subsequent launches
 skip the login screen and the name appears in the profile chip on Home.
 
-Settings includes a live **Background music** mute toggle and a **Background
-transparency** slider. All setting values persist in `localStorage` and are
+Settings has only the two requested controls: **Background music** mute toggle
+and **Background transparency** slider. Both persist in `localStorage` and are
 restored on the next launch.
 
 Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for

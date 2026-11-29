@@ -13,12 +13,11 @@
         className: 'about',
         body: `<img class="about-logo" src="../resources/logo.png" alt="FCRAFT logo" />
           <h3>FCRAFT</h3>
-          <p class="about-copy">Built for speed, mods and playing together.</p>
+          <p class="about-copy">Built for speed and mods.</p>
           <p class="about-version" data-version>Version 0.1.0</p>
           <div class="about-links">
-            <button class="pill-btn" type="button">Website</button>
-            <button class="pill-btn" type="button">Discord</button>
-            <button class="pill-btn" type="button">GitHub</button>
+            <a class="pill-btn" href="https://forzayt.github.io/FCRAFT/" target="_blank" rel="noopener noreferrer">Website</a>
+            <a class="pill-btn" href="https://github.com/forzayt/FCRAFT" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>`
       })
     },
