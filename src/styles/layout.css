@@ -40,6 +40,15 @@
   -webkit-backdrop-filter: blur(4px);
 }
 
+/* Dim layer between the video and the UI; opacity is driven by Settings. */
+.bg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: rgba(10, 10, 14, var(--bg-overlay-alpha, 0.65));
+  pointer-events: none;
+}
+
 /* ---- login mode: video is confined to the left half ----------------- */
 
 .app.login-mode {

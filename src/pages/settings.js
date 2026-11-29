@@ -1,11 +1,34 @@
 (function () {
   const { pageShell, switchControl, bindSwitches } = FCRAFT
 
-  const state = {
+  const STORAGE_KEY = 'fcraft.settings'
+  const languages = ['English', 'Deutsch', 'Français']
+  const defaults = {
     closeOnLaunch: false,
     hardwareAcceleration: true,
-    memory: 4
+    memory: 4,
+    language: 'English'
   }
+
+  let state = { ...defaults }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+    state = {
+      memory: Math.min(12, Math.max(1, Number(saved.memory) || defaults.memory)),
+      closeOnLaunch:
+        typeof saved.closeOnLaunch === 'boolean' ? saved.closeOnLaunch : defaults.closeOnLaunch,
+      hardwareAcceleration:
+        typeof saved.hardwareAcceleration === 'boolean'
+          ? saved.hardwareAcceleration
+          : defaults.hardwareAcceleration,
+      language: languages.includes(saved.language) ? saved.language : defaults.language
+    }
+  } catch {
+    // Corrupt or missing value — keep the defaults.
+  }
+
+  const persist = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 
   FCRAFT.pages.settings = {
     id: 'settings',
@@ -35,6 +58,22 @@
 
           <div class="row-card">
             <div class="grow">
+              <strong>Background music</strong>
+              <small data-bgm-label>${FCRAFT.audio.isMuted() ? 'Muted' : 'Playing'}</small>
+            </div>
+            ${switchControl({ checked: !FCRAFT.audio.isMuted(), name: 'bgm' })}
+          </div>
+
+          <div class="row-card">
+            <div class="grow">
+              <strong>Background transparency</strong>
+              <small data-bg-label>${FCRAFT.background.get()}% transparent</small>
+            </div>
+            <input class="range" type="range" min="0" max="100" value="${FCRAFT.background.get()}" data-bg-transparency />
+          </div>
+
+          <div class="row-card">
+            <div class="grow">
               <strong>Close launcher when the game starts</strong>
               <small>Free up resources while playing</small>
             </div>
@@ -54,10 +93,10 @@
               <strong>Language</strong>
               <small>Interface language</small>
             </div>
-            <select class="select">
-              <option>English</option>
-              <option>Deutsch</option>
-              <option>Français</option>
+            <select class="select" data-language>
+              ${languages
+                .map((language) => `<option${state.language === language ? ' selected' : ''}>${language}</option>`)
+                .join('')}
             </select>
           </div>
         </div>`
@@ -66,9 +105,32 @@
 
     mount(root) {
       bindSwitches(root, (name, enabled) => {
-        if (name === 'closeOnLaunch') state.closeOnLaunch = enabled
-        if (name === 'hardwareAcceleration') state.hardwareAcceleration = enabled
+        if (name === 'closeOnLaunch') {
+          state.closeOnLaunch = enabled
+          persist()
+        }
+        if (name === 'hardwareAcceleration') {
+          state.hardwareAcceleration = enabled
+          persist()
+        }
+
+        if (name === 'bgm') {
+          const shouldMute = !enabled
+          if (FCRAFT.audio.isMuted() !== shouldMute) FCRAFT.audio.toggle()
+          const label = root.querySelector('[data-bgm-label]')
+          if (label) label.textContent = shouldMute ? 'Muted' : 'Playing'
+        }
       })
+
+      const bgRange = root.querySelector('[data-bg-transparency]')
+      const bgLabel = root.querySelector('[data-bg-label]')
+
+      if (bgRange && bgLabel) {
+        bgRange.addEventListener('input', () => {
+          const value = FCRAFT.background.set(bgRange.value)
+          bgLabel.textContent = `${value}% transparent`
+        })
+      }
 
       const range = root.querySelector('[data-memory]')
       const label = root.querySelector('[data-memory-label]')
@@ -77,6 +139,16 @@
         range.addEventListener('input', () => {
           state.memory = Number(range.value)
           label.textContent = `${state.memory} GB of 16 GB system memory`
+          persist()
+        })
+      }
+
+      const language = root.querySelector('[data-language]')
+
+      if (language) {
+        language.addEventListener('change', () => {
+          state.language = language.value
+          persist()
         })
       }
     }

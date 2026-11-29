@@ -32,7 +32,7 @@ paths, media streaming and the preload bridge behave like a normal origin.
 - `src/core.js` — the `FCRAFT` namespace shared by all renderer scripts
 - `src/router.js` — hash router (`#/home`, `#/servers`, `#/mods`, …)
 - `src/components/` — `icons`, `avatar`, `wordmark`, `switch`, `page`,
-  `sidebar`, `titlebar`, `audio`
+  `sidebar`, `titlebar`, `audio`, `background`
 - `src/pages/` — `home`, `servers`, `mods`, `settings`, `about`
 - `src/pages/login/` — `login.js` + `login.css` (username-only entry screen)
 - `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
@@ -43,6 +43,10 @@ On first launch the app shows a two-pane login screen: the looping background
 video fills the left half, the right half holds a username-only form. The name
 is written to `<userData>/users/user.json` through IPC, so subsequent launches
 skip the login screen and the name appears in the profile chip on Home.
+
+Settings includes a live **Background music** mute toggle and a **Background
+transparency** slider. All setting values persist in `localStorage` and are
+restored on the next launch.
 
 Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for
 confirmation, deletes the JSON file and reloads into the login screen.
