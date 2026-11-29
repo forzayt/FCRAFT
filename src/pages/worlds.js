@@ -62,7 +62,6 @@
         body: `<div class="worlds-add">
             <button class="btn btn-primary" type="button" data-add-world>Add world</button>
           </div>
-          <p class="worlds-error" data-worlds-error hidden></p>
           <p class="worlds-empty" data-worlds-empty hidden>No worlds yet — add one to get started.</p>
           <div class="stack" data-world-list></div>`
       })
@@ -72,9 +71,8 @@
       const api = window.fcraft?.worlds
       const listEl = root.querySelector('[data-world-list]')
       const emptyEl = root.querySelector('[data-worlds-empty]')
-      const errorEl = root.querySelector('[data-worlds-error]')
       const addButton = root.querySelector('[data-add-world]')
-      if (!listEl || !emptyEl || !errorEl || !addButton) return
+      if (!listEl || !emptyEl || !addButton) return
 
       const load = async () => {
         const names = api ? await api.list() : []
@@ -91,34 +89,29 @@
         emptyEl.hidden = names.length !== 0
       }
 
-      const showError = (message) => {
-        errorEl.textContent = message
-        errorEl.hidden = !message
-      }
-
       addButton.addEventListener('click', async () => {
         if (!api) {
-          showError('Worlds are unavailable in this window.')
+          FCRAFT.toast.error('Worlds are unavailable in this window.')
           return
         }
 
         const name = await askWorldName()
         if (!name) return
 
-        showError('')
         addButton.disabled = true
 
         try {
           await api.create(name)
           await load()
+          FCRAFT.toast.success(`World "${name}" created.`)
         } catch (error) {
-          showError(error.message || 'Could not create the world.')
+          FCRAFT.toast.error(error.message || 'Could not create the world.')
         } finally {
           addButton.disabled = false
         }
       })
 
-      load().catch(() => showError('Could not load worlds.'))
+      load().catch(() => FCRAFT.toast.error('Could not load worlds.'))
     }
   }
 })()
