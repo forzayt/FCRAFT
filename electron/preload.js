@@ -51,10 +51,17 @@ contextBridge.exposeInMainWorld('fcraft', {
   worlds: {
     list: () => ipcRenderer.invoke('worlds:list'),
     remove: (name) => ipcRenderer.invoke('worlds:delete', name),
+    status: () => ipcRenderer.invoke('worlds:sync-status'),
+    sync: () => ipcRenderer.invoke('worlds:sync'),
     onChange: (callback) => {
       const listener = () => callback()
       ipcRenderer.on('worlds:changed', listener)
       return () => ipcRenderer.removeListener('worlds:changed', listener)
+    },
+    onSyncStatus: (callback) => {
+      const listener = (_event, status) => callback(status)
+      ipcRenderer.on('worlds:sync-status', listener)
+      return () => ipcRenderer.removeListener('worlds:sync-status', listener)
     }
   },
   screenshots: {

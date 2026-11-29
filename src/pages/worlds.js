@@ -2,6 +2,7 @@
   const { icon, pageShell } = FCRAFT
 
   let unsubscribeWorlds = null
+  let unsubscribeSyncStatus = null
 
   const escapeHtml = (value) =>
     String(value).replace(/[&<>"']/g, (char) => ({
@@ -18,7 +19,7 @@
       overlay.className = 'confirm-overlay'
       overlay.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="world-delete-title">
         <h3 id="world-delete-title">Delete world?</h3>
-        <p>This permanently deletes the save <strong>${escapeHtml(name)}</strong> and everything inside it.</p>
+        <p>This permanently deletes <strong>${escapeHtml(name)}</strong> and its GitHub world repo.</p>
         <div class="confirm-actions">
           <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
           <button class="btn btn-danger" type="button" data-confirm>Delete</button>
@@ -45,6 +46,16 @@
     })
   }
 
+  function applySyncStatus(status, el) {
+    if (!el) return
+
+    const label = el.querySelector('[data-sync-label]')
+    const state = status?.state || 'off'
+    el.dataset.state = state
+    if (label) label.textContent = status?.message || 'Sync off'
+    el.title = status?.detail || status?.message || ''
+  }
+
   FCRAFT.pages.worlds = {
     id: 'worlds',
     label: 'Worlds',
@@ -54,6 +65,10 @@
       return pageShell({
         title: 'Worlds',
         subtitle: 'Your Minecraft saves.',
+        headRight: `<div class="page-head-actions">
+          <button class="pill-btn" type="button" data-sync-now>Sync</button>
+          <div class="sync-status" data-sync-status data-state="off"><i aria-hidden="true"></i><span data-sync-label>Sync off</span></div>
+        </div>`,
         body: `<p class="worlds-empty" data-worlds-empty hidden>No worlds found.</p>
           <div class="stack" data-world-list></div>`
       })
@@ -63,6 +78,8 @@
       const api = window.fcraft?.worlds
       const listEl = root.querySelector('[data-world-list]')
       const emptyEl = root.querySelector('[data-worlds-empty]')
+      const statusEl = root.querySelector('[data-sync-status]')
+      const syncButton = root.querySelector('[data-sync-now]')
       if (!listEl || !emptyEl) return
 
       const load = async () => {
@@ -90,6 +107,36 @@
       if (api?.onChange) {
         unsubscribeWorlds = api.onChange(() => {
           load().catch(() => FCRAFT.toast.error('Could not refresh worlds.'))
+        })
+      }
+
+      if (unsubscribeSyncStatus) {
+        unsubscribeSyncStatus()
+        unsubscribeSyncStatus = null
+      }
+      if (api?.onSyncStatus) {
+        unsubscribeSyncStatus = api.onSyncStatus((status) => applySyncStatus(status, statusEl))
+      }
+      if (api?.status) {
+        api.status().then((status) => applySyncStatus(status, statusEl)).catch(() => {})
+      }
+
+      if (syncButton) {
+        syncButton.addEventListener('click', async () => {
+          if (!api?.sync) {
+            FCRAFT.toast.error('Sync is unavailable in this window.')
+            return
+          }
+
+          syncButton.disabled = true
+          try {
+            await api.sync()
+            await load()
+          } catch (error) {
+            FCRAFT.toast.error(error.message || 'Could not sync worlds.')
+          } finally {
+            syncButton.disabled = false
+          }
         })
       }
 

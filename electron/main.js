@@ -18,6 +18,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { Readable } = require('node:stream')
 const { ScreenshotManager } = require('./screenshot-manager')
+const { WorldManager } = require('./world-manager')
 
 const ROOT = path.join(__dirname, '..')
 const SRC_DIR = path.join(ROOT, 'src')
@@ -446,7 +447,10 @@ async function removeLegacyUserFile() {
 
 ipcMain.handle('auth:session', async () => {
   if (!authSession) await restoreSession()
-  if (authSession) void screenshotManager.start()
+  if (authSession) {
+    void screenshotManager.start()
+    void worldManager.start()
+  }
   return authPayload(authSession)
 })
 ipcMain.handle('auth:login', async (_event, token) => {
@@ -454,11 +458,13 @@ ipcMain.handle('auth:login', async (_event, token) => {
   authSession = session
   await persistToken(session.token)
   void screenshotManager.start()
+  void worldManager.start()
   return authPayload(session)
 })
 ipcMain.handle('auth:token', () => authSession?.token || null)
 ipcMain.handle('auth:logout', async () => {
   screenshotManager.stop()
+  worldManager.stop()
   authSession = null
   await clearStoredToken()
   return true
@@ -1410,6 +1416,30 @@ function notifyWorldsChanged() {
   }
 }
 
+function notifyWorldSyncStatus(status) {
+  for (const win of BrowserWindow.getAllWindows()) {
+    try {
+      win.webContents.send('worlds:sync-status', status)
+    } catch {
+      // The window may be closing.
+    }
+  }
+}
+
+const worldManager = new WorldManager({
+  getToken: () => authSession?.token || null,
+  getOwner: () => authSession?.login || null,
+  getDir: savesDir,
+  onChange: notifyWorldsChanged,
+  onStatus: notifyWorldSyncStatus
+})
+
+ipcMain.handle('worlds:sync-status', () => worldManager.statusPayload())
+ipcMain.handle('worlds:sync', async () => {
+  if (!authSession) throw new Error('Sign in with GitHub to sync worlds.')
+  return worldManager.syncNow()
+})
+
 function ensureWorldsWatcher() {
   if (worldsWatcher) return Promise.resolve()
   if (worldsWatchPromise) return worldsWatchPromise
@@ -1425,7 +1455,10 @@ function ensureWorldsWatcher() {
         { persistent: true, recursive: process.platform === 'win32' },
         () => {
           clearTimeout(worldsWatchTimer)
-          worldsWatchTimer = setTimeout(notifyWorldsChanged, 200)
+          worldsWatchTimer = setTimeout(() => {
+            notifyWorldsChanged()
+            worldManager.schedulePush()
+          }, 200)
         }
       )
 
@@ -1477,6 +1510,7 @@ ipcMain.handle('worlds:delete', async (_event, value) => {
   if (!name) throw new Error('Enter a valid world name.')
 
   await fs.promises.rm(path.join(savesDir(), name), { recursive: true, force: true })
+  await worldManager.deleteWorld(name)
   return name
 })
 

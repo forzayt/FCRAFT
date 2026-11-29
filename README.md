@@ -47,6 +47,7 @@ npm run build:win
 - `walls.json` — array of wallpaper video URLs; the first is the default
 - `electron/main.js` — window, `app://` protocol, IPC
 - `electron/screenshot-manager.js` — GitHub screenshot sync for the signed-in user
+- `electron/world-manager.js` — one private GitHub repo per Minecraft world
 - `electron/preload.js` — sandboxed bridge exposed as `window.fcraft`
 - `src/index.html` — app shell (sidebar, titlebar, background video, background
   music, page outlet, login view)
@@ -65,7 +66,23 @@ The Worlds page lists real Minecraft saves from
 on this machine). Only folders containing `level.dat` are shown. There is no
 play button on that page; use **Play Now** on Home to start the game. The
 list refreshes automatically when that folder changes. The delete button
-removes a save after confirmation.
+removes a save after confirmation and deletes its cloud repo.
+
+While signed in, `electron/world-manager.js` gives every save folder its own
+private repo named `fcraft_world_<worldname>` under the authenticated GitHub
+account. Names that cannot be used directly in a repo name are slugified and
+get a short hash suffix; a hidden `.fcraft-world.json` file in each repo stores
+the original folder name for pulling. Local world files are compared with the
+remote tree by Git blob SHA and changed files are pushed automatically through
+a debounced watcher (plus a 60-second safety poll). Deleting a world locally
+deletes its repo.
+
+As with screenshots, **pulling never happens on its own**. The **Sync** button
+at the top of the Worlds page starts a pull, and it only works when the saves
+folder is completely empty. If local worlds are still present they are pushed,
+and the status pill explains that pull was skipped. The pill shows
+`Sync off`, `Connecting…`, `Syncing…`, `Pushing <world> (N files)…`,
+`Pulling <world> (N files)…`, the last `Synced HH:MM` time, or an error state.
 
 The **Screenshots** page below Worlds shows PNG/JPG/WebP images from
 `<userData>/minecraft/game/screenshots`, newest first. It refreshes
