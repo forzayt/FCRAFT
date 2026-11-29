@@ -9,6 +9,12 @@ const RESOURCES_DIR = path.join(ROOT, 'resources')
 const ICON = path.join(RESOURCES_DIR, 'logo.png')
 const APP_URL = 'app://fcraft/src/index.html'
 
+// Profile data lives outside src/ and resources/ so it is never served by app://.
+const userPaths = () => {
+  const dir = path.join(app.getPath('userData'), 'users')
+  return { dir, file: path.join(dir, 'user.json') }
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -175,6 +181,38 @@ function createWindow() {
     return { action: 'deny' }
   })
 }
+
+// ---- local user profile -------------------------------------------------
+
+async function readUser() {
+  try {
+    const { file } = userPaths()
+    const data = JSON.parse(await fs.promises.readFile(file, 'utf8'))
+    return typeof data.username === 'string' && data.username.trim()
+      ? { username: data.username }
+      : null
+  } catch {
+    return null
+  }
+}
+
+async function saveUser(username) {
+  const name = String(username || '').trim().slice(0, 32)
+  if (!name) return null
+
+  const record = {
+    username: name,
+    updatedAt: new Date().toISOString()
+  }
+
+  const { dir, file } = userPaths()
+  await fs.promises.mkdir(dir, { recursive: true })
+  await fs.promises.writeFile(file, JSON.stringify(record, null, 2) + '\n', 'utf8')
+  return record
+}
+
+ipcMain.handle('user:get', () => readUser())
+ipcMain.handle('user:save', (_event, username) => saveUser(username))
 
 ipcMain.handle('app:info', () => ({
   name: app.getName(),

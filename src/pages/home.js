@@ -46,7 +46,7 @@
           <button class="profile" type="button">
             ${avatar('avatar avatar--profile')}
             <span class="profile-text">
-              <strong>ForzaYT</strong>
+              <strong>${FCRAFT.username || 'Player'}</strong>
               <span class="online"><i></i>Online</span>
             </span>
             ${icon('chevronDown', 'ico ico--sm muted')}

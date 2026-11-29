@@ -2,6 +2,10 @@ const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('fcraft', {
   getInfo: () => ipcRenderer.invoke('app:info'),
+  user: {
+    get: () => ipcRenderer.invoke('user:get'),
+    save: (username) => ipcRenderer.invoke('user:save', username)
+  },
   win: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),

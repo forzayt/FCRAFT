@@ -26,14 +26,26 @@ paths, media streaming and the preload bridge behave like a normal origin.
 - `electron/main.js` — window, `app://` protocol, IPC
 - `electron/preload.js` — sandboxed bridge exposed as `window.fcraft`
 - `src/index.html` — app shell (sidebar, titlebar, background video, background
-  music, page outlet)
-- `src/main.js` — bootstrap: renders sidebar + titlebar, starts the router
+  music, page outlet, login view)
+- `src/main.js` — bootstrap: restores the saved user or shows login, then starts
+  the launcher + router
 - `src/core.js` — the `FCRAFT` namespace shared by all renderer scripts
 - `src/router.js` — hash router (`#/home`, `#/servers`, `#/mods`, …)
 - `src/components/` — `icons`, `avatar`, `wordmark`, `switch`, `page`,
   `sidebar`, `titlebar`, `audio`
 - `src/pages/` — `home`, `servers`, `mods`, `settings`, `about`
+- `src/pages/login/` — `login.js` + `login.css` (username-only entry screen)
 - `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
+
+## Login
+
+On first launch the app shows a two-pane login screen: the looping background
+video fills the left half, the right half holds a username-only form. The name
+is written to `<userData>/users/user.json` through IPC, so subsequent launches
+skip the login screen and the name appears in the profile chip on Home.
+
+The bridge is `window.fcraft.user.get()` / `.save(username)`; profile data never
+goes through the `app://` file handler.
 
 ## Adding a page
 

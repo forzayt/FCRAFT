@@ -1,12 +1,59 @@
 (function () {
+  const appEl = document.querySelector('.app')
   const sidebarEl = document.getElementById('sidebar')
-  sidebarEl.innerHTML = FCRAFT.components.sidebar.render()
-  FCRAFT.components.sidebar.mount(sidebarEl)
-
   const titlebarEl = document.getElementById('titlebar')
-  titlebarEl.innerHTML = FCRAFT.components.titlebar.render()
-  FCRAFT.components.titlebar.mount(titlebarEl)
+  const loginEl = document.getElementById('login')
 
-  FCRAFT.audio.start()
-  FCRAFT.router.start()
+  let started = false
+
+  function startLauncher() {
+    if (started) return
+    started = true
+
+    document.body.classList.remove('login-mode')
+    loginEl.hidden = true
+    loginEl.innerHTML = ''
+
+    sidebarEl.innerHTML = FCRAFT.components.sidebar.render()
+    FCRAFT.components.sidebar.mount(sidebarEl)
+
+    titlebarEl.innerHTML = FCRAFT.components.titlebar.render()
+    FCRAFT.components.titlebar.mount(titlebarEl)
+
+    FCRAFT.router.start()
+  }
+
+  function showLogin() {
+    appEl.classList.add('login-mode')
+    loginEl.hidden = false
+    loginEl.innerHTML = FCRAFT.login.render()
+
+    const bar = loginEl.querySelector('.login-titlebar')
+    bar.innerHTML = FCRAFT.components.titlebar.render()
+    FCRAFT.components.titlebar.mount(bar)
+
+    FCRAFT.login.mount(loginEl, (username) => {
+      FCRAFT.username = username
+      startLauncher()
+    })
+  }
+
+  async function boot() {
+    FCRAFT.audio.start()
+
+    try {
+      const saved = await window.fcraft?.user?.get()
+      if (saved && saved.username) {
+        FCRAFT.username = saved.username
+        startLauncher()
+        return
+      }
+    } catch {
+      // Fall through to the login screen if the profile cannot be read.
+    }
+
+    showLogin()
+  }
+
+  boot()
 })()

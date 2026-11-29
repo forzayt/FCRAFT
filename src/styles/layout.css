@@ -40,6 +40,25 @@
   -webkit-backdrop-filter: blur(4px);
 }
 
+/* ---- login mode: video is confined to the left half ----------------- */
+
+.app.login-mode {
+  grid-template-columns: 1fr;
+}
+
+.app.login-mode .sidebar,
+.app.login-mode .main-col {
+  display: none;
+}
+
+.app.login-mode .background {
+  right: 50%;
+}
+
+.app.login-mode .bg-blur {
+  display: none;
+}
+
 /* ---- page outlet --------------------------------------------------- */
 
 .page-scroll {
