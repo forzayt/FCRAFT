@@ -32,14 +32,6 @@
   object-fit: cover;
 }
 
-/* Softens the video slightly without tinting or darkening it. */
-.bg-blur {
-  position: absolute;
-  inset: 0;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
 /* Dim layer between the video and the UI; opacity is driven by Settings. */
 .bg-overlay {
   position: fixed;
@@ -63,10 +55,6 @@
 /* Extend the video slightly under the panel so the curved edge shows it. */
 .app.login-mode .background {
   right: calc(50% - 56px);
-}
-
-.app.login-mode .bg-blur {
-  display: none;
 }
 
 /* The transparency setting is a launcher-only effect. */
