@@ -570,9 +570,30 @@ async function doInstallMinecraft(sender) {
   return { installed: true, version, path: jar, source: 'launcher' }
 }
 
-async function uninstallMinecraft() {
+async function uninstallMinecraft(target) {
   const { dir } = minecraftPaths()
   await fs.promises.rm(dir, { recursive: true, force: true })
+
+  // A detected system install lives in %APPDATA%/.minecraft/versions/<version>.
+  // Only remove that one version folder, and only after validating the path,
+  // so saves, mods and other versions are left alone.
+  if (target?.source === 'system' && target.path && process.platform === 'win32' && process.env.APPDATA) {
+    const versionsRoot = path.resolve(
+      path.join(process.env.APPDATA, '.minecraft', 'versions')
+    )
+    const versionDir = path.dirname(path.resolve(target.path))
+    const relative = path.relative(versionsRoot, versionDir)
+
+    if (
+      relative &&
+      !relative.startsWith('..') &&
+      !path.isAbsolute(relative) &&
+      !relative.includes(path.sep)
+    ) {
+      await fs.promises.rm(versionDir, { recursive: true, force: true })
+    }
+  }
+
   return true
 }
 

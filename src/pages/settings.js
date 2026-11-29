@@ -3,6 +3,7 @@
 
   let unsubscribeJava = null
   let unsubscribeMinecraft = null
+  let minecraftInfo = null
 
   FCRAFT.pages.settings = {
     id: 'settings',
@@ -236,6 +237,8 @@
       const mcApi = window.fcraft?.minecraft
 
       const showMinecraft = (info) => {
+        minecraftInfo = info
+
         if (!mcApi || !info || !info.installed) {
           mcStatus.textContent = mcApi ? 'Not installed' : 'Minecraft check unavailable'
           mcButton.hidden = !mcApi
@@ -247,7 +250,7 @@
         mcStatus.textContent = `Installed · ${info.version || 'Minecraft'}`
         mcButton.hidden = true
         mcReady.hidden = false
-        mcUninstall.hidden = info.source !== 'launcher'
+        mcUninstall.hidden = false
       }
 
       if (mcApi) {
@@ -300,7 +303,7 @@
         overlay.className = 'confirm-overlay'
         overlay.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="mc-uninstall-title">
           <h3 id="mc-uninstall-title">Uninstall Minecraft?</h3>
-          <p>This removes the Minecraft client installed by the launcher. You can install it again any time.</p>
+          <p>This removes the Minecraft client and its version folder. Saves, mods and other versions are left alone. You can install it again any time.</p>
           <div class="confirm-actions">
             <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
             <button class="btn btn-danger" type="button" data-confirm>Uninstall</button>
@@ -330,7 +333,7 @@
           mcStatus.textContent = 'Uninstalling Minecraft…'
 
           try {
-            await mcApi.uninstall()
+            await mcApi.uninstall(minecraftInfo)
             showMinecraft(await mcApi.check())
           } catch (error) {
             mcStatus.textContent = `Uninstall failed: ${error.message || error}`

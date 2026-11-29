@@ -20,7 +20,7 @@ contextBridge.exposeInMainWorld('fcraft', {
   minecraft: {
     check: () => ipcRenderer.invoke('minecraft:check'),
     install: () => ipcRenderer.invoke('minecraft:install'),
-    uninstall: () => ipcRenderer.invoke('minecraft:uninstall'),
+    uninstall: (info) => ipcRenderer.invoke('minecraft:uninstall', info),
     onProgress: (callback) => {
       const listener = (_event, data) => callback(data)
       ipcRenderer.on('minecraft:progress', listener)
