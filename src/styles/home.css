@@ -6,81 +6,21 @@
   padding: 8px 28px 24px;
 }
 
-/* ---- top row: stats + profile -------------------------------------- */
+/* ---- top row: profile ---------------------------------------------- */
 
 .home-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
   animation: rise 0.5s var(--ease) both;
 }
 
-.stats {
-  display: flex;
-  gap: 14px;
-}
-
-.stat {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: rgba(18, 14, 26, 0.5);
-  padding: 10px 20px 10px 12px;
-  backdrop-filter: blur(24px);
-}
-
-.stat-icon {
-  display: grid;
-  height: 38px;
-  width: 38px;
-  place-items: center;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #d6cfe4;
-}
-
-.stat-body {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.stat-value {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--emerald);
-}
-
-.live i,
 .online i {
   height: 6px;
   width: 6px;
   border-radius: 999px;
   background: var(--emerald);
-}
-
-.trend {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--emerald);
 }
 
 /* ---- profile ------------------------------------------------------- */

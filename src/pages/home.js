@@ -43,21 +43,6 @@
 
       return `<section class="home">
         <div class="home-top">
-          <div class="stats">
-            <div class="stat">
-              <span class="stat-icon">${icon('layers')}</span>
-              <span class="stat-body">
-                <span class="stat-value">24 <span class="live"><i></i>Live</span></span>
-              </span>
-            </div>
-            <div class="stat">
-              <span class="stat-icon">${icon('cloud')}</span>
-              <span class="stat-body">
-                <span class="stat-value">12.5K+ <span class="trend">${icon('arrowUp', 'ico ico--xs')}+12%</span></span>
-              </span>
-            </div>
-          </div>
-
           <button class="profile" type="button">
             ${avatar('avatar avatar--profile')}
             <span class="profile-text">
