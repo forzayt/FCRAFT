@@ -1,4 +1,5 @@
 const { app, BrowserWindow, Menu, ipcMain, protocol, shell } = require('electron')
+const { execFile } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 const { Readable } = require('node:stream')
@@ -13,6 +14,17 @@ const APP_URL = 'app://fcraft/src/index.html'
 const userPaths = () => {
   const dir = path.join(app.getPath('userData'), 'users')
   return { dir, file: path.join(dir, 'user.json') }
+}
+
+const JAVA_URL =
+  'https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jre/hotspot/normal/eclipse'
+const javaPaths = () => {
+  const dir = path.join(app.getPath('userData'), 'java')
+  return {
+    dir,
+    zip: path.join(dir, 'jre.zip'),
+    info: path.join(dir, 'installed.json')
+  }
 }
 
 const MIME_TYPES = {
@@ -226,6 +238,191 @@ async function clearUser() {
 ipcMain.handle('user:get', () => readUser())
 ipcMain.handle('user:save', (_event, username) => saveUser(username))
 ipcMain.handle('user:clear', () => clearUser())
+
+// ---- Java runtime -------------------------------------------------------
+
+function javaVersion(exe) {
+  return new Promise((resolve) => {
+    execFile(
+      exe,
+      ['-version'],
+      { timeout: 6000, windowsHide: true },
+      (error, stdout, stderr) => {
+        const text = `${stderr || ''}${stdout || ''}`
+        if (error && !text) return resolve(null)
+        const match = /version\s+"([^"]+)"/.exec(text)
+        resolve(match ? match[1] : text.split('\n')[0].trim() || null)
+      }
+    )
+  })
+}
+
+async function findJavaExe(root, depth = 0) {
+  if (depth > 4) return null
+
+  let entries
+  try {
+    entries = await fs.promises.readdir(root, { withFileTypes: true })
+  } catch {
+    return null
+  }
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const dir = path.join(root, entry.name)
+    const exe = path.join(dir, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
+    if (fs.existsSync(exe)) return exe
+    const nested = await findJavaExe(dir, depth + 1)
+    if (nested) return nested
+  }
+
+  return null
+}
+
+async function checkJava() {
+  const { info } = javaPaths()
+
+  try {
+    const saved = JSON.parse(await fs.promises.readFile(info, 'utf8'))
+    if (saved.path && fs.existsSync(saved.path)) {
+      const version = await javaVersion(saved.path)
+      return {
+        installed: true,
+        version: version || saved.version || '21',
+        path: saved.path,
+        source: 'launcher'
+      }
+    }
+  } catch {
+    // No launcher-managed Java yet.
+  }
+
+  if (process.env.JAVA_HOME) {
+    const exe = path.join(
+      process.env.JAVA_HOME,
+      'bin',
+      process.platform === 'win32' ? 'java.exe' : 'java'
+    )
+    if (fs.existsSync(exe)) {
+      const version = await javaVersion(exe)
+      if (version) return { installed: true, version, path: exe, source: 'system' }
+    }
+  }
+
+  const version = await javaVersion('java')
+  if (version) return { installed: true, version, path: 'java', source: 'system' }
+
+  if (process.platform === 'win32') {
+    const located = await new Promise((resolve) => {
+      execFile('where', ['java'], { windowsHide: true }, (error, stdout) => {
+        resolve(error ? null : stdout.split(/\r?\n/)[0].trim() || null)
+      })
+    })
+    if (located) {
+      const found = await javaVersion(located)
+      if (found) return { installed: true, version: found, path: located, source: 'system' }
+    }
+  }
+
+  return { installed: false, version: null, path: null, source: null }
+}
+
+function javaProgress(sender, percent, stage, detail) {
+  try {
+    sender.send('java:progress', { percent, stage, detail })
+  } catch {
+    // The window may have closed mid-install.
+  }
+}
+
+let javaInstallPromise = null
+
+async function installJava(sender) {
+  if (javaInstallPromise) return javaInstallPromise
+
+  javaInstallPromise = doInstallJava(sender).finally(() => {
+    javaInstallPromise = null
+  })
+  return javaInstallPromise
+}
+
+async function doInstallJava(sender) {
+  if (process.platform !== 'win32') {
+    throw new Error('Automatic Java installation is only available on Windows.')
+  }
+
+  const { dir, zip, info } = javaPaths()
+  await fs.promises.mkdir(dir, { recursive: true })
+  javaProgress(sender, 2, 'Downloading Java', 'Fetching Temurin 21 JRE')
+
+  const response = await fetch(JAVA_URL)
+  if (!response.ok) throw new Error(`Download failed (${response.status})`)
+  if (!response.body) throw new Error('Empty download response')
+
+  const total = Number(response.headers.get('content-length')) || 0
+  const writer = fs.createWriteStream(zip)
+  let received = 0
+
+  await new Promise((resolve, reject) => {
+    const stream = Readable.fromWeb(response.body)
+    stream.on('data', (chunk) => {
+      received += chunk.length
+      const percent = total
+        ? Math.min(90, Math.round((received / total) * 90))
+        : Math.min(90, 2 + Math.floor(received / 1e6))
+      const size = total ? `${(total / 1048576).toFixed(1)} MB` : '?'
+      javaProgress(
+        sender,
+        percent,
+        'Downloading Java',
+        `${(received / 1048576).toFixed(1)} / ${size}`
+      )
+    })
+    stream.on('error', reject)
+    writer.on('error', reject)
+    writer.on('finish', resolve)
+    stream.pipe(writer)
+  })
+
+  javaProgress(sender, 93, 'Extracting Java', 'Unpacking runtime')
+
+  const quote = (value) => `'${value.replace(/'/g, "''")}'`
+  const command = `Expand-Archive -LiteralPath ${quote(zip)} -DestinationPath ${quote(dir)} -Force`
+
+  await new Promise((resolve, reject) => {
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-Command', command],
+      { windowsHide: true, timeout: 180000 },
+      (error, stdout, stderr) => {
+        if (error) reject(new Error(stderr || error.message))
+        else resolve()
+      }
+    )
+  })
+
+  javaProgress(sender, 97, 'Verifying Java', 'Checking installation')
+
+  const exe = await findJavaExe(dir)
+  if (!exe) throw new Error('Java executable was not found after extraction.')
+
+  const version = await javaVersion(exe)
+  await fs.promises.writeFile(
+    info,
+    JSON.stringify(
+      { path: exe, version: version || '21', installedAt: new Date().toISOString() },
+      null,
+      2
+    )
+  )
+  await fs.promises.rm(zip, { force: true })
+
+  javaProgress(sender, 100, 'Java installed', version || 'Temurin 21')
+  return { installed: true, version: version || '21', path: exe, source: 'launcher' }
+}
+
+ipcMain.handle('java:check', () => checkJava())
+ipcMain.handle('java:install', (event) => installJava(event.sender))
 
 ipcMain.handle('app:info', () => ({
   name: app.getName(),

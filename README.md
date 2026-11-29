@@ -44,9 +44,14 @@ video fills the left half, the right half holds a username-only form. The name
 is written to `<userData>/users/user.json` through IPC, so subsequent launches
 skip the login screen and the name appears in the profile chip on Home.
 
-Settings has only the two requested controls: **Background music** mute toggle
-and **Background transparency** slider. Both persist in `localStorage` and are
-restored on the next launch.
+Settings has **Background music** mute toggle, **Background transparency**
+slider, and a **Java runtime** row. The first two persist in `localStorage` and
+are restored on the next launch.
+
+If Java is missing, **Install Java** downloads and unpacks a Temurin 21 JRE
+inside `<userData>/java` entirely from the launcher (with a live progress bar);
+no browser is opened. The installed runtime is recorded in
+`<userData>/java/installed.json` and reused on later launches.
 
 Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for
 confirmation, deletes the JSON file and reloads into the login screen.

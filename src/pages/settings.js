@@ -1,6 +1,8 @@
 (function () {
   const { pageShell, switchControl, bindSwitches } = FCRAFT
 
+  let unsubscribeJava = null
+
   FCRAFT.pages.settings = {
     id: 'settings',
     label: 'Settings',
@@ -26,11 +28,34 @@
             </div>
             <input class="range" type="range" min="0" max="100" value="${FCRAFT.background.get()}" data-bg-transparency />
           </div>
+
+          <div class="row-card java-row">
+            <div class="grow">
+              <strong>Java runtime</strong>
+              <small data-java-status>Checking…</small>
+              <div class="java-progress" data-java-progress hidden>
+                <div class="java-progress-track">
+                  <div class="java-progress-fill" data-java-fill></div>
+                </div>
+                <div class="java-progress-meta">
+                  <span data-java-stage>Preparing…</span>
+                  <span data-java-percent>0%</span>
+                </div>
+              </div>
+            </div>
+            <button class="pill-btn" type="button" data-java-install hidden>Install Java</button>
+            <span class="java-ready" data-java-ready hidden>Ready</span>
+          </div>
         </div>`
       })
     },
 
     mount(root) {
+      if (unsubscribeJava) {
+        unsubscribeJava()
+        unsubscribeJava = null
+      }
+
       bindSwitches(root, (name, enabled) => {
         if (name !== 'bgm') return
 
@@ -50,6 +75,73 @@
           bgLabel.textContent = `${value}% transparent`
         })
       }
+
+      const javaStatus = root.querySelector('[data-java-status]')
+      const javaButton = root.querySelector('[data-java-install]')
+      const javaReady = root.querySelector('[data-java-ready]')
+      const javaProgress = root.querySelector('[data-java-progress]')
+      const javaFill = root.querySelector('[data-java-fill]')
+      const javaStage = root.querySelector('[data-java-stage]')
+      const javaPercent = root.querySelector('[data-java-percent]')
+      const api = window.fcraft?.java
+
+      const showJava = (info) => {
+        if (!api || !info || !info.installed) {
+          javaStatus.textContent = api ? 'Not installed' : 'Java check unavailable'
+          javaButton.hidden = !api
+          javaReady.hidden = true
+          return
+        }
+
+        javaStatus.textContent = `Installed · ${info.version || 'Java'}`
+        javaButton.hidden = true
+        javaReady.hidden = false
+      }
+
+      if (api) {
+        api.check().then(showJava).catch(() => {
+          javaStatus.textContent = 'Could not check Java'
+          javaButton.hidden = false
+        })
+      } else {
+        showJava(null)
+      }
+
+      javaButton.addEventListener('click', async () => {
+        if (!api) return
+
+        javaButton.disabled = true
+        javaButton.textContent = 'Installing…'
+        javaStatus.textContent = 'Installing Java…'
+        javaProgress.hidden = false
+        javaFill.style.width = '0%'
+        javaPercent.textContent = '0%'
+        javaStage.textContent = 'Preparing…'
+
+        unsubscribeJava = api.onProgress((update) => {
+          const value = Math.min(100, Math.max(0, Number(update.percent) || 0))
+          javaFill.style.width = `${value}%`
+          javaPercent.textContent = `${value}%`
+          javaStage.textContent = update.detail
+            ? `${update.stage} · ${update.detail}`
+            : update.stage
+        })
+
+        try {
+          showJava(await api.install())
+          javaProgress.hidden = true
+        } catch (error) {
+          javaStatus.textContent = `Install failed: ${error.message || error}`
+          javaProgress.hidden = true
+        } finally {
+          javaButton.disabled = false
+          javaButton.textContent = 'Install Java'
+          if (unsubscribeJava) {
+            unsubscribeJava()
+            unsubscribeJava = null
+          }
+        }
+      })
     }
   }
 })()

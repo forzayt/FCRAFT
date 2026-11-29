@@ -7,6 +7,15 @@ contextBridge.exposeInMainWorld('fcraft', {
     save: (username) => ipcRenderer.invoke('user:save', username),
     clear: () => ipcRenderer.invoke('user:clear')
   },
+  java: {
+    check: () => ipcRenderer.invoke('java:check'),
+    install: () => ipcRenderer.invoke('java:install'),
+    onProgress: (callback) => {
+      const listener = (_event, data) => callback(data)
+      ipcRenderer.on('java:progress', listener)
+      return () => ipcRenderer.removeListener('java:progress', listener)
+    }
+  },
   win: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),
