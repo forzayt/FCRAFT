@@ -1,16 +1,110 @@
-const { app, BrowserWindow, Menu, ipcMain, net, protocol, shell } = require('electron')
+const { app, BrowserWindow, Menu, ipcMain, protocol, shell } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
-const { pathToFileURL } = require('node:url')
+const { Readable } = require('node:stream')
 
-const DEV_URL = process.env.VITE_DEV_SERVER_URL
-const RENDERER_DIR = path.join(__dirname, '..', 'dist')
-const RENDERER_ENTRY = path.join(RENDERER_DIR, 'index.html')
-const ICON = path.join(__dirname, '..', 'public', 'logo.png')
+const ROOT = path.join(__dirname, '..')
+const SRC_DIR = path.join(ROOT, 'src')
+const RESOURCES_DIR = path.join(ROOT, 'resources')
+const ICON = path.join(RESOURCES_DIR, 'logo.png')
+const APP_URL = 'app://fcraft/src/index.html'
 
-// Shown instead of a blank window when there is no dev server and no build yet,
-// or when the dev server cannot be reached.
-function infoPage({ title, message, hint }) {
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf'
+}
+
+// The renderer is plain HTML/CSS/JS loaded from a privileged app:// scheme so
+// relative paths, fetch() and media streaming all behave like a normal origin.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'app',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true
+    }
+  }
+])
+
+const isInside = (target, dir) => target === dir || target.startsWith(dir + path.sep)
+
+// Only src/ and resources/ are exposed; nothing else in the project is reachable.
+async function handleAppRequest(request) {
+  let filePath
+
+  try {
+    const { pathname } = new URL(request.url)
+    filePath = path.normalize(path.join(ROOT, decodeURIComponent(pathname)))
+  } catch {
+    return new Response('Bad request', { status: 400 })
+  }
+
+  if (!isInside(filePath, SRC_DIR) && !isInside(filePath, RESOURCES_DIR)) {
+    return new Response('Not found', { status: 404 })
+  }
+
+  let stats
+
+  try {
+    stats = await fs.promises.stat(filePath)
+  } catch {
+    return new Response('Not found', { status: 404 })
+  }
+
+  if (!stats.isFile()) return new Response('Not found', { status: 404 })
+
+  const type = MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream'
+  const range = request.headers.get('range')
+  const match = range ? /bytes=(\d*)-(\d*)/.exec(range) : null
+
+  // Range support is required for reliable <video> playback (and seeking).
+  if (match && (match[1] || match[2])) {
+    const start = match[1] ? Number(match[1]) : 0
+    const requestedEnd = match[2] ? Number(match[2]) : stats.size - 1
+    const end = Math.min(requestedEnd, stats.size - 1)
+
+    if (start > end || start >= stats.size) {
+      return new Response('Range not satisfiable', {
+        status: 416,
+        headers: { 'Content-Range': `bytes */${stats.size}` }
+      })
+    }
+
+    return new Response(Readable.toWeb(fs.createReadStream(filePath, { start, end })), {
+      status: 206,
+      headers: {
+        'Content-Type': type,
+        'Content-Length': String(end - start + 1),
+        'Content-Range': `bytes ${start}-${end}/${stats.size}`,
+        'Accept-Ranges': 'bytes'
+      }
+    })
+  }
+
+  return new Response(Readable.toWeb(fs.createReadStream(filePath)), {
+    status: 200,
+    headers: {
+      'Content-Type': type,
+      'Content-Length': String(stats.size),
+      'Accept-Ranges': 'bytes'
+    }
+  })
+}
+
+function errorPage(message) {
   const html = `<!doctype html>
 <html lang="en">
   <head>
@@ -26,67 +120,20 @@ function infoPage({ title, message, hint }) {
         font-family: "Segoe UI", system-ui, sans-serif;
         -webkit-app-region: drag;
       }
-      .card { max-width: 470px; padding: 32px; text-align: center; }
+      .card { max-width: 460px; padding: 32px; text-align: center; }
       h1 { margin: 0 0 10px; font-size: 22px; }
-      p { margin: 0 0 6px; color: #9a93aa; font-size: 13px; line-height: 1.6; }
-      code {
-        display: inline-block;
-        margin-top: 14px;
-        padding: 7px 12px;
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.07);
-        color: #c4b5fd;
-        font-size: 13px;
-      }
+      p { margin: 0; color: #9a93aa; font-size: 13px; line-height: 1.6; }
     </style>
   </head>
   <body>
     <div class="card">
-      <h1>${title}</h1>
+      <h1>Could not load the launcher</h1>
       <p>${message}</p>
-      <p><code>${hint}</code></p>
     </div>
   </body>
 </html>`
 
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`
-}
-
-const missingBuildPage = () =>
-  infoPage({
-    title: 'No renderer found',
-    message: 'The launcher window opened, but there is nothing to render yet.',
-    hint: 'npm start'
-  })
-
-const loadFailedPage = (description) =>
-  infoPage({
-    title: 'Could not load the launcher',
-    message: `The renderer failed to load${description ? ` (${description})` : ''}.`,
-    hint: 'npm start'
-  })
-
-// Serve the production build from a privileged app:// scheme so the renderer
-// can use ES modules and fetch() normally (file:// blocks both).
-protocol.registerSchemesAsPrivileged([
-  {
-    scheme: 'app',
-    privileges: { standard: true, secure: true, supportFetchAPI: true }
-  }
-])
-
-function registerAppProtocol() {
-  protocol.handle('app', (request) => {
-    const { pathname } = new URL(request.url)
-    const relative = pathname === '/' ? '/index.html' : pathname
-    const filePath = path.normalize(path.join(RENDERER_DIR, decodeURIComponent(relative)))
-
-    if (!filePath.startsWith(RENDERER_DIR + path.sep)) {
-      return new Response('Not found', { status: 404 })
-    }
-
-    return net.fetch(pathToFileURL(filePath).toString())
-  })
 }
 
 function createWindow() {
@@ -116,16 +163,10 @@ function createWindow() {
     if (!isMainFrame || fallbackShown || code === -3) return
     fallbackShown = true
     win.show()
-    win.loadURL(loadFailedPage(description))
+    win.loadURL(errorPage(description || 'Unknown error'))
   })
 
-  if (DEV_URL) {
-    win.loadURL(DEV_URL)
-  } else if (fs.existsSync(RENDERER_ENTRY)) {
-    win.loadURL('app://bundle/index.html')
-  } else {
-    win.loadURL(missingBuildPage())
-  }
+  win.loadURL(APP_URL)
 
   // Open external links in the user's browser instead of inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -161,9 +202,11 @@ ipcMain.handle('window:close', (event) => {
   windowFrom(event)?.close()
 })
 
+app.setAppUserModelId('com.fcraft.launcher')
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
-  registerAppProtocol()
+  protocol.handle('app', handleAppRequest)
   createWindow()
 
   app.on('activate', () => {

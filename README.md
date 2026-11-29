@@ -4,40 +4,40 @@ A Custom Minecraft Client With Cloud Sync
 
 ## Stack
 
-Electron + React 19 + Vite + Tailwind CSS v4 + Framer Motion.
+Electron with a plain HTML/CSS/JS renderer — no React, no bundler, no build step.
 
-## Getting started
+## Run
 
 ```powershell
 npm install
 npm start
 ```
 
-`npm start` is the only command you need. It boots the Vite dev server, waits
-for it, then opens the Electron app with the launcher UI and hot reload — no
-build step.
+`npm start` launches Electron directly. The renderer is served through a
+privileged `app://` scheme (restricted to `src/` and `resources/`), so relative
+paths, media streaming and the preload bridge behave like a normal origin.
 
 > On Windows PowerShell with script execution disabled, use `npm.cmd start`.
 
-`npm run build` exists only for producing a distributable bundle later; it is
-not needed to run the app.
-
 ## Layout
 
-- `index.html` — standalone "coming soon" page (not part of the Vite build)
-- `public/` — logo and background video, shared by both pages
-- `electron/main.js` — main process: window, IPC, `app://` protocol for `dist/`
+- `index.html` — standalone "coming soon" page (not part of the app)
+- `resources/` — `logo.png` and `bg_video.mp4`
+- `electron/main.js` — window, `app://` protocol, IPC
 - `electron/preload.js` — sandboxed bridge exposed as `window.fcraft`
-- `src/index.html` — Vite entry
-- `src/main.jsx` — React root
-- `src/App.jsx` — app shell, background video and routes
-- `src/pages/` — `Home`, `Servers`, `Mods`, `Settings`, `About`
-- `src/components/` — `Sidebar`, `Titlebar`, `Page`, `Switch`, `Avatar`,
-  `Wordmark`, `Icons`
-- `src/lib/assets.js` — resolves `public/` assets in dev and production
-- `src/index.css` — Tailwind entry, theme tokens, shared background/wordmark CSS
-- `scripts/start.js` — the `npm start` entry point (Vite + Electron)
-- `vite.config.mjs` — Vite config (`root: src`, Tailwind + React plugins)
+- `src/index.html` — app shell (sidebar, titlebar, background video, page outlet)
+- `src/main.js` — bootstrap: renders sidebar + titlebar, starts the router
+- `src/core.js` — the `FCRAFT` namespace shared by all renderer scripts
+- `src/router.js` — hash router (`#/home`, `#/servers`, `#/mods`, …)
+- `src/components/` — `icons`, `avatar`, `wordmark`, `switch`, `page`,
+  `sidebar`, `titlebar`
+- `src/pages/` — `home`, `servers`, `mods`, `settings`, `about`
+- `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
 
-Pages are plain React components registered as routes in `src/App.jsx`; adding
-one is just a new file in `src/pages/` plus a `<Route>` entry.
+## Adding a page
+
+1. Create `src/pages/<name>.js` and register `FCRAFT.pages.<name>` with `id`,
+   `label`, `icon`, `render()` and an optional `mount(root)`.
+2. Add the `<script>` tag to `src/index.html`, before `router.js`.
+
+The sidebar, route and active indicator pick it up automatically.

@@ -5,12 +5,46 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self' ws: wss:"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'"
     />
     <title>Fcraft Launcher</title>
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/layout.css" />
+    <link rel="stylesheet" href="./styles/sidebar.css" />
+    <link rel="stylesheet" href="./styles/titlebar.css" />
+    <link rel="stylesheet" href="./styles/home.css" />
+    <link rel="stylesheet" href="./styles/pages.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/main.jsx"></script>
+    <div class="app">
+      <aside class="sidebar" id="sidebar"></aside>
+
+      <div class="main-col">
+        <div class="background" aria-hidden="true">
+          <video src="../resources/bg_video.mp4" autoplay muted loop playsinline></video>
+          <div class="bg-shade"></div>
+        </div>
+
+        <header class="titlebar" id="titlebar"></header>
+
+        <main class="page-scroll" id="page"></main>
+      </div>
+    </div>
+
+    <script src="./core.js"></script>
+    <script src="./components/icons.js"></script>
+    <script src="./components/avatar.js"></script>
+    <script src="./components/wordmark.js"></script>
+    <script src="./components/switch.js"></script>
+    <script src="./components/page.js"></script>
+    <script src="./pages/home.js"></script>
+    <script src="./pages/servers.js"></script>
+    <script src="./pages/mods.js"></script>
+    <script src="./pages/settings.js"></script>
+    <script src="./pages/about.js"></script>
+    <script src="./components/sidebar.js"></script>
+    <script src="./components/titlebar.js"></script>
+    <script src="./router.js"></script>
+    <script src="./main.js"></script>
   </body>
 </html>

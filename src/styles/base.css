@@ -1,0 +1,164 @@
+/* ---- tokens -------------------------------------------------------- */
+
+:root {
+  --bg: #0b0910;
+  --ink: #f4f1fa;
+  --muted: #9a93aa;
+  --panel: #120e1a;
+  --sidebar: #0e0b14;
+  --line: rgba(255, 255, 255, 0.07);
+  --violet: #8b5cf6;
+  --violet-300: #c4b5fd;
+  --emerald: #10b981;
+  --yellow: #f5b83d;
+  --blurple: #5865f2;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---- reset --------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+svg {
+  display: block;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---- helpers ------------------------------------------------------- */
+
+.drag {
+  -webkit-app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.ico {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.ico--nav {
+  width: 21px;
+  height: 21px;
+}
+
+.ico--btn {
+  width: 17px;
+  height: 17px;
+}
+
+.ico--sm {
+  width: 16px;
+  height: 16px;
+}
+
+.ico--xs {
+  width: 11px;
+  height: 11px;
+}
+
+.ico--win {
+  width: 10px;
+  height: 10px;
+}
+
+/* ---- avatar -------------------------------------------------------- */
+
+.avatar {
+  display: block;
+  overflow: hidden;
+  background: #1b1526;
+}
+
+.avatar svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- icon tones ---------------------------------------------------- */
+
+.tone-purple {
+  color: var(--violet-300);
+  background: rgba(139, 92, 246, 0.15);
+}
+
+.tone-yellow {
+  color: var(--yellow);
+  background: rgba(245, 184, 61, 0.13);
+}
+
+.tone-blurple {
+  color: #8b95ff;
+  background: rgba(88, 101, 242, 0.15);
+}
+
+/* ---- scrollbars ---------------------------------------------------- */
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.001ms !important;
+  }
+}
