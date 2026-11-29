@@ -32,6 +32,14 @@
   object-fit: cover;
 }
 
+/* Softens the video slightly without tinting or darkening it. */
+.bg-blur {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
 /* ---- page outlet --------------------------------------------------- */
 
 .page-scroll {
