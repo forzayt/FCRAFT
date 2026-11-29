@@ -61,7 +61,8 @@ the latest official release client JAR from Mojang inside the launcher with a
 live progress bar into `<userData>/minecraft`. **Uninstall** is available for
 any detected install: it removes the launcher-managed copy and, for a system
 install, only that version's folder under `%APPDATA%/.minecraft/versions`
-(saves, mods and other versions are untouched).
+(saves, mods and other versions are untouched). Both removals show the same
+live progress bar as installation.
 
 Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for
 confirmation, deletes the JSON file and reloads into the login screen.

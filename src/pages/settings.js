@@ -5,6 +5,29 @@
   let unsubscribeMinecraft = null
   let minecraftInfo = null
 
+  const progressEls = (root, prefix) => ({
+    progress: root.querySelector(`[data-${prefix}-progress]`),
+    fill: root.querySelector(`[data-${prefix}-fill]`),
+    percent: root.querySelector(`[data-${prefix}-percent]`),
+    stage: root.querySelector(`[data-${prefix}-stage]`)
+  })
+
+  const beginProgress = (els) => {
+    els.progress.hidden = false
+    els.fill.style.width = '0%'
+    els.percent.textContent = '0%'
+    els.stage.textContent = 'Preparing…'
+  }
+
+  const setProgress = (els, update) => {
+    const value = Math.min(100, Math.max(0, Number(update.percent) || 0))
+    els.fill.style.width = `${value}%`
+    els.percent.textContent = `${value}%`
+    els.stage.textContent = update.detail
+      ? `${update.stage} · ${update.detail}`
+      : update.stage
+  }
+
   FCRAFT.pages.settings = {
     id: 'settings',
     label: 'Settings',
@@ -211,6 +234,10 @@
           javaReady.hidden = true
           javaStatus.textContent = 'Uninstalling Java…'
 
+          const els = progressEls(root, 'java')
+          beginProgress(els)
+          const offProgress = api.onProgress((update) => setProgress(els, update))
+
           try {
             await api.uninstall()
             showJava(await api.check())
@@ -219,6 +246,8 @@
             javaReady.hidden = false
             javaUninstall.hidden = false
           } finally {
+            els.progress.hidden = true
+            offProgress()
             javaUninstall.disabled = false
           }
         })
@@ -332,6 +361,10 @@
           mcReady.hidden = true
           mcStatus.textContent = 'Uninstalling Minecraft…'
 
+          const els = progressEls(root, 'mc')
+          beginProgress(els)
+          const offProgress = mcApi.onProgress((update) => setProgress(els, update))
+
           try {
             await mcApi.uninstall(minecraftInfo)
             showMinecraft(await mcApi.check())
@@ -340,6 +373,8 @@
             mcReady.hidden = false
             mcUninstall.hidden = false
           } finally {
+            els.progress.hidden = true
+            offProgress()
             mcUninstall.disabled = false
           }
         })

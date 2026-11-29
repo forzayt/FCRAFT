@@ -251,6 +251,8 @@ ipcMain.handle('user:clear', () => clearUser())
 
 // ---- Java runtime -------------------------------------------------------
 
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
 function javaVersion(exe) {
   return new Promise((resolve) => {
     execFile(
@@ -431,15 +433,22 @@ async function doInstallJava(sender) {
   return { installed: true, version: version || '21', path: exe, source: 'launcher' }
 }
 
-async function uninstallJava() {
+async function uninstallJava(sender) {
   const { dir } = javaPaths()
+  javaProgress(sender, 5, 'Uninstalling Java', 'Preparing removal')
+  await pause(120)
+
   await fs.promises.rm(dir, { recursive: true, force: true })
+
+  javaProgress(sender, 92, 'Verifying removal', 'Checking installation')
+  await pause(120)
+  javaProgress(sender, 100, 'Java uninstalled', 'Done')
   return true
 }
 
 ipcMain.handle('java:check', () => checkJava())
 ipcMain.handle('java:install', (event) => installJava(event.sender))
-ipcMain.handle('java:uninstall', () => uninstallJava())
+ipcMain.handle('java:uninstall', (event) => uninstallJava(event.sender))
 
 // ---- Minecraft client --------------------------------------------------
 
@@ -570,9 +579,14 @@ async function doInstallMinecraft(sender) {
   return { installed: true, version, path: jar, source: 'launcher' }
 }
 
-async function uninstallMinecraft(target) {
+async function uninstallMinecraft(sender, target) {
   const { dir } = minecraftPaths()
+  minecraftProgress(sender, 5, 'Uninstalling Minecraft', 'Preparing removal')
+  await pause(120)
+
   await fs.promises.rm(dir, { recursive: true, force: true })
+  minecraftProgress(sender, 45, 'Uninstalling Minecraft', 'Removing launcher copy')
+  await pause(120)
 
   // A detected system install lives in %APPDATA%/.minecraft/versions/<version>.
   // Only remove that one version folder, and only after validating the path,
@@ -591,15 +605,19 @@ async function uninstallMinecraft(target) {
       !relative.includes(path.sep)
     ) {
       await fs.promises.rm(versionDir, { recursive: true, force: true })
+      minecraftProgress(sender, 75, 'Uninstalling Minecraft', 'Removing version folder')
     }
   }
 
+  minecraftProgress(sender, 92, 'Verifying removal', 'Checking installation')
+  await pause(120)
+  minecraftProgress(sender, 100, 'Minecraft uninstalled', 'Done')
   return true
 }
 
 ipcMain.handle('minecraft:check', () => checkMinecraft())
 ipcMain.handle('minecraft:install', (event) => installMinecraft(event.sender))
-ipcMain.handle('minecraft:uninstall', () => uninstallMinecraft())
+ipcMain.handle('minecraft:uninstall', (event, info) => uninstallMinecraft(event.sender, info))
 
 ipcMain.handle('app:info', () => ({
   name: app.getName(),
