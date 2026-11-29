@@ -1,5 +1,7 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron')
+const { app, BrowserWindow, Menu, ipcMain, shell } = require('electron')
 const path = require('node:path')
+
+const ICON = path.join(__dirname, '..', 'public', 'logo.png')
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -10,6 +12,8 @@ function createWindow() {
     show: false,
     backgroundColor: '#0f1216',
     title: 'FCRAFT',
+    icon: ICON,
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -38,6 +42,8 @@ ipcMain.handle('app:info', () => ({
 }))
 
 app.whenReady().then(() => {
+  // Remove the default menu bar (File / Edit / View / …).
+  Menu.setApplicationMenu(null)
   createWindow()
 
   app.on('activate', () => {
