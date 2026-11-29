@@ -10,19 +10,21 @@ Electron + React 19 + Vite + Tailwind CSS v4 + Framer Motion.
 
 ```powershell
 npm install
-npm run dev
+npm start
 ```
 
-`npm run dev` starts Vite, waits for it, then launches Electron pointed at the
-dev server with hot reload.
+`npm start` (same as `npm run dev`) starts Vite, waits for it, then launches
+Electron pointed at the dev server with hot reload — no build step needed.
+
+Only when you want to run the bundled version:
 
 ```powershell
-npm run build   # bundles the renderer into dist/
-npm start       # runs Electron against dist/
+npm run build      # bundles the renderer into dist/
+npm run start:prod # runs Electron against dist/
 ```
 
 > On Windows PowerShell with script execution disabled, use `npm.cmd ...`
-> (for example `npm.cmd run dev`).
+> (for example `npm.cmd start`).
 
 ## Layout
 

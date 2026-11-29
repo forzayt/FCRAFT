@@ -1,10 +1,70 @@
 const { app, BrowserWindow, Menu, ipcMain, net, protocol, shell } = require('electron')
+const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL
 const RENDERER_DIR = path.join(__dirname, '..', 'dist')
+const RENDERER_ENTRY = path.join(RENDERER_DIR, 'index.html')
 const ICON = path.join(__dirname, '..', 'public', 'logo.png')
+
+// Shown instead of a blank window when there is no dev server and no build yet,
+// or when the dev server cannot be reached.
+function infoPage({ title, message, hint }) {
+  const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fcraft Launcher</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: grid;
+        place-items: center;
+        background: #0b0910;
+        color: #f4f1fa;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        -webkit-app-region: drag;
+      }
+      .card { max-width: 470px; padding: 32px; text-align: center; }
+      h1 { margin: 0 0 10px; font-size: 22px; }
+      p { margin: 0 0 6px; color: #9a93aa; font-size: 13px; line-height: 1.6; }
+      code {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 7px 12px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.07);
+        color: #c4b5fd;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>${title}</h1>
+      <p>${message}</p>
+      <p><code>${hint}</code></p>
+    </div>
+  </body>
+</html>`
+
+  return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`
+}
+
+const missingBuildPage = () =>
+  infoPage({
+    title: 'No renderer found',
+    message: 'The launcher window opened, but there is nothing to render yet.',
+    hint: 'npm start'
+  })
+
+const loadFailedPage = (description) =>
+  infoPage({
+    title: 'Could not load the launcher',
+    message: `The renderer failed to load${description ? ` (${description})` : ''}.`,
+    hint: 'npm start'
+  })
 
 // Serve the production build from a privileged app:// scheme so the renderer
 // can use ES modules and fetch() normally (file:// blocks both).
@@ -50,8 +110,22 @@ function createWindow() {
 
   win.once('ready-to-show', () => win.show())
 
-  if (DEV_URL) win.loadURL(DEV_URL)
-  else win.loadURL('app://bundle/index.html')
+  let fallbackShown = false
+
+  win.webContents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
+    if (!isMainFrame || fallbackShown || code === -3) return
+    fallbackShown = true
+    win.show()
+    win.loadURL(loadFailedPage(description))
+  })
+
+  if (DEV_URL) {
+    win.loadURL(DEV_URL)
+  } else if (fs.existsSync(RENDERER_ENTRY)) {
+    win.loadURL('app://bundle/index.html')
+  } else {
+    win.loadURL(missingBuildPage())
+  }
 
   // Open external links in the user's browser instead of inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
