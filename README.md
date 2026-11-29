@@ -78,9 +78,11 @@ While signed in, `electron/screenshot-manager.js` syncs that folder with a
 private GitHub repository named `fcraft_screenshots` owned by the authenticated
 GitHub user (the repo is created if it does not exist). New or changed local
 images upload automatically through a debounced file watcher, and the remote
-repo is polled every 30 seconds so missing files are downloaded. Deleting a
-screenshot locally also removes its GitHub copy. Everything uses the GitHub REST
-API with the login token — no git installation is required.
+repo is polled every 30 seconds so missing files are downloaded through the raw
+API (large PNGs included). A newly created empty repo is handled correctly and
+immediately receives the local screenshots. Deleting a screenshot locally also
+removes its GitHub copy. Everything uses the GitHub REST API with the login
+token — no git installation is required.
 
 A small live status pill sits next to the **Screenshots** title. It shows
 `Sync off`, `Connecting…`, `Syncing…`, `Pushing N files…`, `Pulling N files…`,

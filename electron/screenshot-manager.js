@@ -11,6 +11,20 @@ const REQUEST_TIMEOUT_MS = 15000
 const safeName = (name) =>
   typeof name === 'string' && Boolean(name) && path.basename(name) === name && IMAGE_RE.test(name)
 
+async function githubError(response) {
+  let message = ''
+  try {
+    const body = await response.json()
+    message = body?.message || ''
+  } catch {
+    // The body was not JSON; fall back to the status text.
+  }
+
+  const error = new Error(message || `GitHub request failed (${response.status})`)
+  error.status = response.status
+  return error
+}
+
 class ScreenshotManager {
   constructor({ getToken, getOwner, getDir, onChange, onStatus }) {
     this.getToken = getToken
@@ -77,22 +91,29 @@ class ScreenshotManager {
       throw new Error('Could not reach GitHub for screenshot sync.')
     }
 
-    if (!response.ok) {
-      let message = ''
-      try {
-        const body = await response.json()
-        message = body?.message || ''
-      } catch {
-        // The body was not JSON; fall back to the status text.
-      }
-
-      const error = new Error(message || `GitHub request failed (${response.status})`)
-      error.status = response.status
-      throw error
-    }
-
+    if (!response.ok) throw await githubError(response)
     if (response.status === 204) return null
     return response.json()
+  }
+
+  async apiRaw(url, options = {}) {
+    let response
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers: {
+          ...this.headers(),
+          Accept: 'application/vnd.github.raw+json',
+          ...(options.headers || {})
+        },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      })
+    } catch {
+      throw new Error('Could not reach GitHub for screenshot sync.')
+    }
+
+    if (!response.ok) throw await githubError(response)
+    return Buffer.from(await response.arrayBuffer())
   }
 
   async ensureRepo() {
@@ -119,7 +140,15 @@ class ScreenshotManager {
   }
 
   async listRemote() {
-    const items = await this.api(this.repoUrl('/contents'))
+    let items
+    try {
+      items = await this.api(this.repoUrl('/contents'))
+    } catch (error) {
+      // A newly created empty repository has no default-branch commit yet.
+      if (error.status === 404) items = []
+      else throw error
+    }
+
     const map = new Map()
 
     for (const item of items || []) {
@@ -154,16 +183,14 @@ class ScreenshotManager {
   }
 
   async downloadRemote(name) {
-    const data = await this.api(this.repoUrl(`/contents/${encodeURIComponent(name)}`))
-    if (typeof data?.content !== 'string') throw new Error('Remote screenshot has no content.')
-
-    const buffer = Buffer.from(data.content.replace(/\s/g, ''), 'base64')
+    const buffer = await this.apiRaw(this.repoUrl(`/contents/${encodeURIComponent(name)}`))
+    const sha = this.remote.get(name)?.sha || ''
     const filePath = path.join(this.dir, name)
     await fs.promises.writeFile(filePath, buffer)
 
     const stat = await fs.promises.stat(filePath)
-    this.remote.set(name, { sha: data.sha, size: stat.size })
-    this.uploaded.set(name, { size: stat.size, mtimeMs: stat.mtimeMs, sha: data.sha })
+    this.remote.set(name, { sha, size: stat.size })
+    this.uploaded.set(name, { size: stat.size, mtimeMs: stat.mtimeMs, sha })
     this.onChange()
     return true
   }
