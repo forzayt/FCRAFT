@@ -69,6 +69,11 @@
   display: none;
 }
 
+/* The transparency setting is a launcher-only effect. */
+.app.login-mode .bg-overlay {
+  display: none;
+}
+
 /* ---- login -> launcher hand-off ------------------------------------ */
 
 .app.switching .background {
