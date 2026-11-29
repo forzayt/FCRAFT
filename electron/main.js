@@ -211,8 +211,18 @@ async function saveUser(username) {
   return record
 }
 
+async function clearUser() {
+  try {
+    await fs.promises.unlink(userPaths().file)
+  } catch {
+    // Already gone — nothing to clear.
+  }
+  return true
+}
+
 ipcMain.handle('user:get', () => readUser())
 ipcMain.handle('user:save', (_event, username) => saveUser(username))
+ipcMain.handle('user:clear', () => clearUser())
 
 ipcMain.handle('app:info', () => ({
   name: app.getName(),

@@ -6,6 +6,16 @@
 
   let started = false
 
+  FCRAFT.logout = async function () {
+    try {
+      await window.fcraft?.user?.clear()
+    } catch {
+      // Reloading is still enough to show the login screen.
+    }
+    FCRAFT.username = ''
+    location.reload()
+  }
+
   function startLauncher() {
     if (started) return
     started = true

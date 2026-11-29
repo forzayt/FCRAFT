@@ -1,6 +1,8 @@
 (function () {
   const { icon, avatar, wordmark } = FCRAFT
 
+  let closeProfileMenu = null
+
   const cards = [
     {
       icon: 'bolt',
@@ -43,14 +45,27 @@
 
       return `<section class="home">
         <div class="home-top">
-          <button class="profile" type="button">
-            ${avatar('avatar avatar--profile')}
-            <span class="profile-text">
-              <strong>${FCRAFT.username || 'Player'}</strong>
-              <span class="online"><i></i>Online</span>
-            </span>
-            ${icon('chevronDown', 'ico ico--sm muted')}
-          </button>
+          <div class="profile-wrap">
+            <button class="profile" type="button" aria-haspopup="menu" aria-expanded="false">
+              ${avatar('avatar avatar--profile')}
+              <span class="profile-text">
+                <strong>${FCRAFT.username || 'Player'}</strong>
+                <span class="online"><i></i>Online</span>
+              </span>
+              ${icon('chevronDown', 'ico ico--sm muted')}
+            </button>
+
+            <div class="profile-menu" role="menu" hidden>
+              <div class="profile-menu-head">
+                <strong>${FCRAFT.username || 'Player'}</strong>
+                <span>Signed in</span>
+              </div>
+              <button class="profile-menu-item" type="button" role="menuitem" data-logout>
+                ${icon('exit', 'ico ico--sm')}
+                <span>Log out</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="hero">
@@ -66,6 +81,74 @@
 
         <div class="cards">${actionCards}</div>
       </section>`
+    },
+
+    mount(root) {
+      if (closeProfileMenu) {
+        document.removeEventListener('click', closeProfileMenu)
+        closeProfileMenu = null
+      }
+
+      const wrap = root.querySelector('.profile-wrap')
+      const trigger = root.querySelector('.profile')
+      const menu = root.querySelector('.profile-menu')
+      const logout = root.querySelector('[data-logout]')
+      if (!wrap || !trigger || !menu || !logout) return
+
+      const setOpen = (open) => {
+        menu.hidden = !open
+        trigger.setAttribute('aria-expanded', String(open))
+      }
+
+      trigger.addEventListener('click', (event) => {
+        event.stopPropagation()
+        setOpen(menu.hidden)
+      })
+
+      const close = (event) => {
+        if (event && wrap.contains(event.target)) return
+        setOpen(false)
+      }
+      closeProfileMenu = close
+      document.addEventListener('click', close)
+
+      logout.addEventListener('click', () => {
+        setOpen(false)
+        confirmLogout()
+      })
     }
+  }
+
+  function confirmLogout() {
+    const overlay = document.createElement('div')
+    overlay.className = 'confirm-overlay'
+    overlay.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h3 id="confirm-title">Log out?</h3>
+      <p>You'll need to enter your username again next time you open the launcher.</p>
+      <div class="confirm-actions">
+        <button class="btn btn-ghost" type="button" data-cancel>Cancel</button>
+        <button class="btn btn-danger" type="button" data-confirm>Log out</button>
+      </div>
+    </div>`
+    document.body.appendChild(overlay)
+
+    const cleanup = () => {
+      document.removeEventListener('keydown', onKey)
+      overlay.remove()
+    }
+    const onKey = (event) => {
+      if (event.key === 'Escape') cleanup()
+    }
+    document.addEventListener('keydown', onKey)
+
+    overlay.querySelector('[data-cancel]').addEventListener('click', cleanup)
+    overlay.querySelector('[data-confirm]').addEventListener('click', () => {
+      cleanup()
+      FCRAFT.logout()
+    })
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) cleanup()
+    })
+    overlay.querySelector('[data-cancel]').focus()
   }
 })()

@@ -44,8 +44,11 @@ video fills the left half, the right half holds a username-only form. The name
 is written to `<userData>/users/user.json` through IPC, so subsequent launches
 skip the login screen and the name appears in the profile chip on Home.
 
-The bridge is `window.fcraft.user.get()` / `.save(username)`; profile data never
-goes through the `app://` file handler.
+Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for
+confirmation, deletes the JSON file and reloads into the login screen.
+
+The bridge is `window.fcraft.user.get()` / `.save(username)` / `.clear()`;
+profile data never goes through the `app://` file handler.
 
 ## Adding a page
 
