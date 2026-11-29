@@ -6,6 +6,21 @@
   animation: page-in 0.35s var(--ease) both;
 }
 
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-heading {
+  min-width: 0;
+}
+
+.page-head-right {
+  flex: none;
+}
+
 .page-head h2 {
   margin: 0;
   font-size: 26px;
@@ -229,6 +244,63 @@
 }
 
 /* ---- screenshots ------------------------------------------------------ */
+
+.sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.sync-status i {
+  height: 7px;
+  width: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sync-status[data-state="synced"] {
+  border-color: rgba(16, 185, 129, 0.28);
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--emerald);
+}
+
+.sync-status[data-state="syncing"],
+.sync-status[data-state="pushing"],
+.sync-status[data-state="pulling"] {
+  border-color: rgba(139, 92, 246, 0.3);
+  background: rgba(139, 92, 246, 0.12);
+  color: #c4b5fd;
+}
+
+.sync-status[data-state="syncing"] i,
+.sync-status[data-state="pushing"] i,
+.sync-status[data-state="pulling"] i {
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  background: transparent;
+  animation: sync-spin 0.7s linear infinite;
+}
+
+.sync-status[data-state="error"] {
+  border-color: rgba(248, 113, 113, 0.3);
+  background: rgba(248, 113, 113, 0.1);
+  color: #f87171;
+}
+
+@keyframes sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 .screenshots-hint {
   margin: 20px 0 0;

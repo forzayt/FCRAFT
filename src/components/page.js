@@ -5,8 +5,11 @@
 
     return `<section class="page${page.className ? ' ' + page.className : ''}">
       <header class="page-head">
-        <h2>${page.title || ''}</h2>
-        <p>${page.subtitle || ''}</p>
+        <div class="page-heading">
+          <h2>${page.title || ''}</h2>
+          <p>${page.subtitle || ''}</p>
+        </div>
+        ${page.headRight ? `<div class="page-head-right">${page.headRight}</div>` : ''}
       </header>
       ${page.body || ''}
     </section>`

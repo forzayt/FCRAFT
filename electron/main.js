@@ -17,6 +17,7 @@ dns.setDefaultResultOrder('ipv4first')
 const fs = require('node:fs')
 const path = require('node:path')
 const { Readable } = require('node:stream')
+const { ScreenshotManager } = require('./screenshot-manager')
 
 const ROOT = path.join(__dirname, '..')
 const SRC_DIR = path.join(ROOT, 'src')
@@ -445,16 +446,19 @@ async function removeLegacyUserFile() {
 
 ipcMain.handle('auth:session', async () => {
   if (!authSession) await restoreSession()
+  if (authSession) void screenshotManager.start()
   return authPayload(authSession)
 })
 ipcMain.handle('auth:login', async (_event, token) => {
   const session = await validateGithubToken(token)
   authSession = session
   await persistToken(session.token)
+  void screenshotManager.start()
   return authPayload(session)
 })
 ipcMain.handle('auth:token', () => authSession?.token || null)
 ipcMain.handle('auth:logout', async () => {
+  screenshotManager.stop()
   authSession = null
   await clearStoredToken()
   return true
@@ -1492,6 +1496,26 @@ function notifyScreenshotsChanged() {
   }
 }
 
+function notifyScreenshotStatus(status) {
+  for (const win of BrowserWindow.getAllWindows()) {
+    try {
+      win.webContents.send('screenshots:sync-status', status)
+    } catch {
+      // The window may be closing.
+    }
+  }
+}
+
+const screenshotManager = new ScreenshotManager({
+  getToken: () => authSession?.token || null,
+  getOwner: () => authSession?.login || null,
+  getDir: screenshotsDir,
+  onChange: notifyScreenshotsChanged,
+  onStatus: notifyScreenshotStatus
+})
+
+ipcMain.handle('screenshots:sync-status', () => screenshotManager.statusPayload())
+
 function ensureScreenshotsWatcher() {
   if (screenshotsWatcher) return Promise.resolve()
   if (screenshotsWatchPromise) return screenshotsWatchPromise
@@ -1613,6 +1637,7 @@ ipcMain.handle('screenshots:delete', async (_event, value) => {
   for (const key of screenshotThumbs.keys()) {
     if (key.startsWith(`${name}:`)) screenshotThumbs.delete(key)
   }
+  void screenshotManager.deleteRemote(name)
   return true
 })
 

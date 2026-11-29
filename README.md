@@ -46,11 +46,12 @@ npm run build:win
 - `resources/` — `logo.png`, `demo.png`, `bgm.mp3`
 - `walls.json` — array of wallpaper video URLs; the first is the default
 - `electron/main.js` — window, `app://` protocol, IPC
+- `electron/screenshot-manager.js` — GitHub screenshot sync for the signed-in user
 - `electron/preload.js` — sandboxed bridge exposed as `window.fcraft`
 - `src/index.html` — app shell (sidebar, titlebar, background video, background
   music, page outlet, login view)
-- `src/main.js` — bootstrap: restores the saved user or shows login, then starts
-  the launcher + router
+- `src/main.js` — bootstrap: restores the saved GitHub session or shows login,
+  then starts the launcher + router
 - `src/core.js` — the `FCRAFT` namespace shared by all renderer scripts
 - `src/router.js` — hash router (`#/home`, `#/worlds`, `#/settings`, …)
 - `src/components/` — `icons`, `avatar`, `wordmark`, `switch`, `page`,
@@ -72,6 +73,19 @@ automatically as Minecraft saves new screenshots, and clicking a thumbnail
 opens a full-size preview. Each card has a download button that saves the
 original file through a save dialog, plus a delete button with confirmation.
 A hint on the page reminds you to press **F2** in game to capture one.
+
+While signed in, `electron/screenshot-manager.js` syncs that folder with a
+private GitHub repository named `fcraft_screenshots` owned by the authenticated
+GitHub user (the repo is created if it does not exist). New or changed local
+images upload automatically through a debounced file watcher, and the remote
+repo is polled every 30 seconds so missing files are downloaded. Deleting a
+screenshot locally also removes its GitHub copy. Everything uses the GitHub REST
+API with the login token — no git installation is required.
+
+A small live status pill sits next to the **Screenshots** title. It shows
+`Sync off`, `Connecting…`, `Syncing…`, `Pushing N files…`, `Pulling N files…`,
+the last `Synced HH:MM` time, or an error state. The indicator spins while work
+is in progress and turns green after a successful sync.
 
 The **Patch notes** page is temporarily disabled (its script tag is commented
 out in `src/index.html`) because the public GitHub API was hitting 403 rate

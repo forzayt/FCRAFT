@@ -2,6 +2,7 @@
   const { icon, pageShell } = FCRAFT
 
   let unsubscribeScreenshots = null
+  let unsubscribeSyncStatus = null
   let activeOverlay = null
 
   const escapeHtml = (value) =>
@@ -96,6 +97,16 @@
     overlay.querySelector('.shot-close').focus()
   }
 
+  function applySyncStatus(status, el) {
+    if (!el) return
+
+    const label = el.querySelector('[data-sync-label]')
+    const state = status?.state || 'off'
+    el.dataset.state = state
+    if (label) label.textContent = status?.message || 'Sync off'
+    el.title = status?.detail || status?.message || ''
+  }
+
   FCRAFT.pages.screenshots = {
     id: 'screenshots',
     label: 'Screenshots',
@@ -105,6 +116,7 @@
       return pageShell({
         title: 'Screenshots',
         subtitle: 'Images saved by Minecraft.',
+        headRight: `<div class="sync-status" data-sync-status data-state="off"><i aria-hidden="true"></i><span data-sync-label>Sync off</span></div>`,
         body: `<p class="screenshots-hint">In game, press <kbd>F2</kbd> to take a screenshot.</p>
           <p class="screenshots-empty" data-screenshots-empty hidden>No screenshots yet.</p>
           <div class="screenshot-grid" data-screenshot-grid></div>`
@@ -115,6 +127,7 @@
       const api = window.fcraft?.screenshots
       const grid = root.querySelector('[data-screenshot-grid]')
       const empty = root.querySelector('[data-screenshots-empty]')
+      const statusEl = root.querySelector('[data-sync-status]')
       if (!grid || !empty) return
 
       const load = async () => {
@@ -146,6 +159,17 @@
         unsubscribeScreenshots = api.onChange(() => {
           load().catch(() => FCRAFT.toast.error('Could not refresh screenshots.'))
         })
+      }
+
+      if (unsubscribeSyncStatus) {
+        unsubscribeSyncStatus()
+        unsubscribeSyncStatus = null
+      }
+      if (api?.onSyncStatus) {
+        unsubscribeSyncStatus = api.onSyncStatus((status) => applySyncStatus(status, statusEl))
+      }
+      if (api?.status) {
+        api.status().then((status) => applySyncStatus(status, statusEl)).catch(() => {})
       }
 
       grid.addEventListener('click', async (event) => {

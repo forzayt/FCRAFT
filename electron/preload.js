@@ -62,10 +62,16 @@ contextBridge.exposeInMainWorld('fcraft', {
     get: (name) => ipcRenderer.invoke('screenshots:get', name),
     download: (name) => ipcRenderer.invoke('screenshots:download', name),
     remove: (name) => ipcRenderer.invoke('screenshots:delete', name),
+    status: () => ipcRenderer.invoke('screenshots:sync-status'),
     onChange: (callback) => {
       const listener = () => callback()
       ipcRenderer.on('screenshots:changed', listener)
       return () => ipcRenderer.removeListener('screenshots:changed', listener)
+    },
+    onSyncStatus: (callback) => {
+      const listener = (_event, status) => callback(status)
+      ipcRenderer.on('screenshots:sync-status', listener)
+      return () => ipcRenderer.removeListener('screenshots:sync-status', listener)
     }
   },
   patchnotes: {
