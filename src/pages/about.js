@@ -14,7 +14,7 @@
         body: `<img class="about-logo" src="../resources/logo.png" alt="FCRAFT logo" />
           <h3>FCRAFT</h3>
           <p class="about-copy">Built for speed and mods.</p>
-          <p class="about-version" data-version>Version 0.1.0</p>
+          <p class="about-version" data-version>Version 0.1.1</p>
           <div class="about-links">
             <a class="pill-btn" href="https://forzayt.github.io/FCRAFT/" target="_blank" rel="noopener noreferrer">Website</a>
             <a class="pill-btn" href="https://github.com/forzayt/FCRAFT" target="_blank" rel="noopener noreferrer">GitHub</a>
