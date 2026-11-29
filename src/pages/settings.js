@@ -152,6 +152,47 @@
         unsubscribeWalls = null
       }
 
+      const syncButton = root.querySelector('[data-cloud-sync]')
+
+      if (syncButton) {
+        syncButton.addEventListener('click', () => {
+          if (document.querySelector('[data-cloud-sync-overlay]')) return
+
+          const overlay = document.createElement('div')
+          overlay.className = 'confirm-overlay cloud-sync-overlay'
+          overlay.dataset.cloudSyncOverlay = 'true'
+          overlay.innerHTML = `<div class="confirm-card sync-card" role="dialog" aria-modal="true" aria-labelledby="sync-title">
+            <h3 id="sync-title">Cloud sync</h3>
+            <p>Add your GitHub access token to sync with GitHub.</p>
+            <label class="sync-label" for="gh-token">GitHub access token</label>
+            <input id="gh-token" class="text-input" type="password" placeholder="ghp_..." autocomplete="off" spellcheck="false" data-sync-token />
+            <div class="confirm-actions">
+              <button class="btn btn-ghost" type="button" data-sync-cancel>Cancel</button>
+              <button class="btn btn-primary" type="button" data-sync-save>Sync</button>
+            </div>
+          </div>`
+          document.body.appendChild(overlay)
+
+          const input = overlay.querySelector('[data-sync-token]')
+
+          const close = () => {
+            document.removeEventListener('keydown', onKey)
+            overlay.remove()
+          }
+          const onKey = (event) => {
+            if (event.key === 'Escape') close()
+          }
+
+          document.addEventListener('keydown', onKey)
+          overlay.querySelector('[data-sync-cancel]').addEventListener('click', close)
+          overlay.querySelector('[data-sync-save]').addEventListener('click', close)
+          overlay.addEventListener('click', (event) => {
+            if (event.target === overlay) close()
+          })
+          input?.focus()
+        })
+      }
+
       const wallpaperLabel = root.querySelector('[data-wallpaper-label]')
       const wallpaperButton = root.querySelector('[data-wallpaper-change]')
 

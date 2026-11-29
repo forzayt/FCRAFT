@@ -419,6 +419,18 @@
   color: rgba(255, 255, 255, 0.35);
 }
 
+.sync-card .text-input {
+  margin-top: 8px;
+}
+
+.sync-label {
+  display: block;
+  margin-top: 18px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 /* ---- rows (servers + settings) ------------------------------------- */
 
 .row-card {
