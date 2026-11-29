@@ -28,7 +28,8 @@ paths, media streaming and the preload bridge behave like a normal origin.
 `.github/workflows/release.yml` builds the Windows NSIS installer on every push
 to `main` and on manual **Run workflow**. The package version in `package.json`
 drives both the release tag (`v<version>`) and the installer name
-(`FCRAFT-Setup-<version>-win-x64.exe`).
+(`FCRAFT-Setup-<version>-win-x64.exe`). Electron Builder publishing is disabled;
+the workflow's release action handles the GitHub Release.
 
 The workflow only builds and publishes when `config/release.json` contains
 `"release": "true"` (boolean `true` also works). With `"release": "false"` the
