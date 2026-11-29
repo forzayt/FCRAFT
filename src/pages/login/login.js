@@ -8,6 +8,7 @@
             <img src="../resources/logo.png" alt="FCRAFT" />
             <span>FCRAFT</span>
           </div>
+
           <div class="login-caption">
             <span>WELCOME TO</span>
             <h2 class="login-wordmark">${FCRAFT.wordmark()}</h2>
@@ -20,22 +21,21 @@
 
           <form class="login-form" novalidate>
             <img class="login-mark" src="../resources/logo.png" alt="" />
-            <h1>Welcome back</h1>
-            <p>Enter your username to continue</p>
+            <h1>Connect with GitHub</h1>
+            <p>Enter a GitHub access token to continue</p>
 
-            <label for="login-username">Username</label>
+            <label for="login-token">GitHub access token</label>
             <input
-              id="login-username"
-              name="username"
-              type="text"
-              autocomplete="username"
+              id="login-token"
+              name="token"
+              type="password"
+              autocomplete="off"
               spellcheck="false"
-              maxlength="32"
-              placeholder="Your username"
+              placeholder="ghp_..."
               required
             />
 
-            <button class="btn btn-primary login-submit" type="submit">Continue</button>
+            <button class="btn btn-primary login-submit" type="submit">Validate &amp; Continue</button>
             <p class="login-error" data-error hidden></p>
           </form>
         </div>`
@@ -43,20 +43,17 @@
 
     mount(root, onSubmit) {
       const form = root.querySelector('.login-form')
-      const input = root.querySelector('#login-username')
+      const input = root.querySelector('#login-token')
       const errorEl = root.querySelector('[data-error]')
 
       form.addEventListener('submit', async (event) => {
         event.preventDefault()
-        const name = input.value.trim()
-        const notRegistered = () => {
-          FCRAFT.toast.error('You are new, register first.')
-          input.disabled = false
-          input.focus()
-        }
+        const token = input.value.trim()
 
-        if (!name) {
-          notRegistered()
+        if (!token) {
+          errorEl.textContent = 'Enter a GitHub access token.'
+          errorEl.hidden = false
+          input.focus()
           return
         }
 
@@ -64,21 +61,16 @@
         input.disabled = true
 
         try {
-          const saved = await window.fcraft?.user?.lookup?.()
-          if (
-            !saved ||
-            String(saved).trim().toLowerCase() !== name.toLowerCase()
-          ) {
-            notRegistered()
-            return
-          }
-
-          await window.fcraft.user.save(saved)
-          await onSubmit(saved)
-        } catch {
-          errorEl.textContent = 'Could not check your account.'
+          const profile = await window.fcraft?.auth?.login?.(token)
+          if (!profile) throw new Error('Could not sign in with that token.')
+          await onSubmit(profile)
+        } catch (error) {
+          const message = error?.message || 'Could not validate that token.'
+          errorEl.textContent = message
           errorEl.hidden = false
+          FCRAFT.toast.error(message)
           input.disabled = false
+          input.focus()
         }
       })
 

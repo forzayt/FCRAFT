@@ -2,12 +2,11 @@ const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('fcraft', {
   getInfo: () => ipcRenderer.invoke('app:info'),
-  user: {
-    get: () => ipcRenderer.invoke('user:get'),
-    lookup: () => ipcRenderer.invoke('user:lookup'),
-    save: (username) => ipcRenderer.invoke('user:save', username),
-    saveToken: (token) => ipcRenderer.invoke('user:saveToken', token),
-    clear: () => ipcRenderer.invoke('user:clear')
+  auth: {
+    session: () => ipcRenderer.invoke('auth:session'),
+    login: (token) => ipcRenderer.invoke('auth:login', token),
+    token: () => ipcRenderer.invoke('auth:token'),
+    logout: () => ipcRenderer.invoke('auth:logout')
   },
   java: {
     check: () => ipcRenderer.invoke('java:check'),

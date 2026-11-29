@@ -1,4 +1,14 @@
-const { app, BrowserWindow, Menu, ipcMain, protocol, shell, nativeImage, dialog } = require('electron')
+const {
+  app,
+  BrowserWindow,
+  Menu,
+  ipcMain,
+  protocol,
+  shell,
+  nativeImage,
+  dialog,
+  safeStorage
+} = require('electron')
 const { execFile, spawn } = require('node:child_process')
 const crypto = require('node:crypto')
 const dns = require('node:dns')
@@ -14,11 +24,11 @@ const RESOURCES_DIR = path.join(ROOT, 'resources')
 const ICON = path.join(RESOURCES_DIR, 'logo.png')
 const APP_URL = 'app://fcraft/src/index.html'
 
-// Profile data lives outside src/ and resources/ so it is never served by app://.
-const userPaths = () => {
-  const dir = path.join(app.getPath('userData'), 'users')
-  return { dir, file: path.join(dir, 'user.json') }
-}
+// GitHub identity lives outside src/ and resources/ so it is never served by app://.
+// The token is encrypted with Electron safeStorage, not stored as JSON.
+const AUTH_DIR = path.join(app.getPath('userData'), 'auth')
+const AUTH_FILE = path.join(AUTH_DIR, 'github.token')
+const LEGACY_USER_FILE = path.join(app.getPath('userData'), 'users', 'user.json')
 
 const javaUrl = (major = 25) =>
   `https://api.adoptium.net/v3/binary/latest/${major}/ga/windows/x64/jre/hotspot/normal/eclipse`
@@ -286,92 +296,157 @@ function createWindow() {
   })
 }
 
-// ---- local user profile -------------------------------------------------
+// ---- GitHub token identity ----------------------------------------------
 
-async function readUserRecord() {
-  try {
-    const { file } = userPaths()
-    const data = JSON.parse(await fs.promises.readFile(file, 'utf8'))
-    return data && typeof data === 'object' ? data : {}
-  } catch {
-    return {}
-  }
-}
+let authSession = null
 
-async function writeUserRecord(record) {
-  const { dir, file } = userPaths()
-  await fs.promises.mkdir(dir, { recursive: true })
-  await fs.promises.writeFile(file, JSON.stringify(record, null, 2) + '\n', 'utf8')
-}
-
-async function readUser() {
-  const data = await readUserRecord()
-  if (data.loggedOut === true) return null
-
-  return typeof data.username === 'string' && data.username.trim()
-    ? { username: data.username }
+const authPayload = (session) =>
+  session
+    ? {
+        login: session.login,
+        id: session.id,
+        name: session.name,
+        avatarUrl: session.avatarUrl,
+        token: session.token,
+        validatedAt: session.validatedAt
+      }
     : null
-}
 
-async function lookupUser() {
-  const data = await readUserRecord()
-  return typeof data.username === 'string' && data.username.trim() ? data.username : null
-}
-
-async function saveUser(username) {
-  const name = String(username || '').trim().slice(0, 32)
-  if (!name) return null
-
-  const existing = await readUserRecord()
-  const record = {
-    username: name,
-    loggedOut: false,
-    updatedAt: new Date().toISOString()
-  }
-  if (typeof existing.githubToken === 'string') record.githubToken = existing.githubToken
-
-  await writeUserRecord(record)
-  return { username: name }
-}
-
-async function saveGithubToken(token) {
+async function validateGithubToken(token) {
   const value = String(token || '').trim()
-  if (!value) return null
+  if (!value) throw new Error('Enter a GitHub access token.')
 
-  const existing = await readUserRecord()
-  const record = {
-    updatedAt: new Date().toISOString(),
-    githubToken: value
+  let response
+  try {
+    response = await fetch('https://api.github.com/user', {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${value}`,
+        'User-Agent': 'FCRAFT',
+        'X-GitHub-Api-Version': '2022-11-28'
+      },
+      signal: AbortSignal.timeout(10000)
+    })
+  } catch {
+    throw new Error('Could not reach GitHub. Check your connection.')
   }
-  if (typeof existing.username === 'string' && existing.username.trim()) {
-    record.username = existing.username
-  }
-  if (existing.loggedOut === true) record.loggedOut = true
 
-  await writeUserRecord(record)
-  return { saved: true }
+  if (!response.ok) {
+    if (response.status === 401) throw new Error('GitHub rejected that token.')
+    if (response.status === 403) {
+      throw new Error('GitHub rate limit reached or this token is blocked.')
+    }
+    throw new Error(`GitHub validation failed (${response.status}).`)
+  }
+
+  let data
+  try {
+    data = await response.json()
+  } catch {
+    throw new Error('GitHub returned an unexpected response.')
+  }
+
+  if (!data || typeof data.login !== 'string' || !data.login.trim()) {
+    throw new Error('GitHub did not return an account.')
+  }
+
+  return {
+    login: data.login,
+    id: data.id,
+    name: typeof data.name === 'string' && data.name.trim() ? data.name : data.login,
+    avatarUrl: typeof data.avatar_url === 'string' ? data.avatar_url : '',
+    token: value,
+    validatedAt: new Date().toISOString()
+  }
 }
 
-async function logoutUser() {
-  const existing = await readUserRecord()
-  const record = {
-    loggedOut: true,
-    updatedAt: new Date().toISOString()
+async function persistToken(token) {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return false
+    const encrypted = safeStorage.encryptString(token).toString('base64')
+    await fs.promises.mkdir(AUTH_DIR, { recursive: true })
+    await fs.promises.writeFile(AUTH_FILE, encrypted, 'utf8')
+    return true
+  } catch {
+    return false
   }
-  if (typeof existing.username === 'string' && existing.username.trim()) {
-    record.username = existing.username
-  }
-  if (typeof existing.githubToken === 'string') record.githubToken = existing.githubToken
+}
 
-  await writeUserRecord(record)
+async function loadStoredToken() {
+  try {
+    const raw = (await fs.promises.readFile(AUTH_FILE, 'utf8')).trim()
+    if (!raw) return null
+
+    if (safeStorage.isEncryptionAvailable()) {
+      try {
+        return safeStorage.decryptString(Buffer.from(raw, 'base64'))
+      } catch {
+        return null
+      }
+    }
+
+    return raw
+  } catch {
+    return null
+  }
+}
+
+async function clearStoredToken() {
+  try {
+    await fs.promises.unlink(AUTH_FILE)
+  } catch {
+    // Nothing stored — nothing to clear.
+  }
+  try {
+    await fs.promises.rmdir(AUTH_DIR)
+  } catch {
+    // Directory still has other files, or is already gone.
+  }
+}
+
+async function restoreSession() {
+  const token = await loadStoredToken()
+  if (!token) return null
+
+  try {
+    authSession = await validateGithubToken(token)
+  } catch {
+    // Keep the stored token for the next launch; the user can re-enter it now.
+    return null
+  }
+
+  return authSession
+}
+
+async function removeLegacyUserFile() {
+  try {
+    await fs.promises.unlink(LEGACY_USER_FILE)
+  } catch {
+    // Already gone.
+  }
+  try {
+    await fs.promises.rmdir(path.dirname(LEGACY_USER_FILE))
+  } catch {
+    // Directory still has other files, or is already gone.
+  }
+}
+
+ipcMain.handle('auth:session', async () => {
+  if (!authSession) await restoreSession()
+  return authPayload(authSession)
+})
+ipcMain.handle('auth:login', async (_event, token) => {
+  const session = await validateGithubToken(token)
+  authSession = session
+  await persistToken(session.token)
+  return authPayload(session)
+})
+ipcMain.handle('auth:token', () => authSession?.token || null)
+ipcMain.handle('auth:logout', async () => {
+  authSession = null
+  await clearStoredToken()
   return true
-}
-
-ipcMain.handle('user:get', () => readUser())
-ipcMain.handle('user:lookup', () => lookupUser())
-ipcMain.handle('user:save', (_event, username) => saveUser(username))
-ipcMain.handle('user:saveToken', (_event, token) => saveGithubToken(token))
-ipcMain.handle('user:clear', () => logoutUser())
+})
 
 // ---- Java runtime -------------------------------------------------------
 
@@ -1649,10 +1724,11 @@ ipcMain.handle('window:close', (event) => {
 
 app.setAppUserModelId('com.fcraft.launcher')
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   Menu.setApplicationMenu(null)
   protocol.handle('app', handleAppRequest)
   protocol.handle('wallpaper', handleWallpaperRequest)
+  await removeLegacyUserFile()
   createWindow()
 
   app.on('activate', () => {

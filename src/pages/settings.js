@@ -158,22 +158,22 @@
         syncButton.addEventListener('click', () => {
           if (document.querySelector('[data-cloud-sync-overlay]')) return
 
+          const account = FCRAFT.github?.login || FCRAFT.username || 'your account'
+
           const overlay = document.createElement('div')
           overlay.className = 'confirm-overlay cloud-sync-overlay'
           overlay.dataset.cloudSyncOverlay = 'true'
           overlay.innerHTML = `<div class="confirm-card sync-card" role="dialog" aria-modal="true" aria-labelledby="sync-title">
             <h3 id="sync-title">Cloud sync</h3>
-            <p>Add your GitHub access token to sync with GitHub.</p>
-            <label class="sync-label" for="gh-token">GitHub access token</label>
-            <input id="gh-token" class="text-input" type="password" placeholder="ghp_..." autocomplete="off" spellcheck="false" data-sync-token />
+            <p>Connected as <strong data-sync-account></strong>.</p>
+            <p>Cloud sync is coming soon.</p>
             <div class="confirm-actions">
-              <button class="btn btn-ghost" type="button" data-sync-cancel>Cancel</button>
+              <button class="btn btn-ghost" type="button" data-sync-cancel>Close</button>
               <button class="btn btn-primary" type="button" data-sync-save>Sync</button>
             </div>
           </div>`
+          overlay.querySelector('[data-sync-account]').textContent = account
           document.body.appendChild(overlay)
-
-          const input = overlay.querySelector('[data-sync-token]')
 
           const close = () => {
             document.removeEventListener('keydown', onKey)
@@ -183,38 +183,15 @@
             if (event.key === 'Escape') close()
           }
 
-          const save = async () => {
-            const token = input?.value.trim()
-            if (!token) {
-              FCRAFT.toast.error('Enter a GitHub access token.')
-              input?.focus()
-              return
-            }
-
-            if (!window.fcraft?.user?.saveToken) {
-              FCRAFT.toast.error('Saving is unavailable in this window.')
-              return
-            }
-
-            try {
-              await window.fcraft.user.saveToken(token)
-              close()
-              FCRAFT.toast.success('GitHub access token saved.')
-            } catch (error) {
-              FCRAFT.toast.error(error.message || 'Could not save the token.')
-            }
-          }
-
           document.addEventListener('keydown', onKey)
           overlay.querySelector('[data-sync-cancel]').addEventListener('click', close)
-          overlay.querySelector('[data-sync-save]').addEventListener('click', save)
+          overlay.querySelector('[data-sync-save]').addEventListener('click', () => {
+            close()
+            FCRAFT.toast.success('Cloud sync is coming soon.')
+          })
           overlay.addEventListener('click', (event) => {
             if (event.target === overlay) close()
           })
-          input?.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter') save()
-          })
-          input?.focus()
         })
       }
 

@@ -56,7 +56,7 @@ npm run build:win
 - `src/components/` — `icons`, `avatar`, `wordmark`, `switch`, `page`,
   `sidebar`, `titlebar`, `audio`, `background`
 - `src/pages/` — `home`, `worlds`, `screenshots`, `settings`, `patchnotes`, `about`
-- `src/pages/login/` — `login.js` + `login.css` (username-only entry screen)
+- `src/pages/login/` — `login.js` + `login.css` (GitHub token entry screen)
 - `src/styles/` — `base`, `layout`, `sidebar`, `titlebar`, `home`, `pages`
 
 The Worlds page lists real Minecraft saves from
@@ -86,18 +86,25 @@ page with animated page transitions and staggered card entrances.
 ## Login
 
 On first launch the app shows a two-pane login screen: the looping background
-video fills the left half, the right half holds a username-only form. The name
-is written to `<userData>/users/user.json` through IPC, so subsequent launches
-skip the login screen and the name appears in the profile chip on Home. Login
-only accepts a username that already exists in `user.json`; anything else shows
-a “You are new, register first.” toast. Logging out marks the record as
-`loggedOut` instead of deleting the file, so the saved username and GitHub token
-survive; logging back in with that name clears the flag.
+video fills the left half, the right half holds a GitHub access token form. The
+token is validated for real against `GET https://api.github.com/user` in the
+main process; only a successful response opens the dashboard. Invalid, blocked
+or rate-limited tokens show both an error toast and an inline message.
+
+The validated GitHub profile (`login`, `name`, avatar) becomes the launcher
+identity and appears in the profile chip on Home. The token is encrypted with
+Electron `safeStorage` at `<userData>/auth/github.token`, so later launches
+skip the login screen. The old `<userData>/users/user.json` is deleted on
+startup and is no longer read or written. Logging out clears the in-memory
+session and removes the encrypted token file.
+
+Because GitHub logins can contain characters Minecraft rejects, the offline
+player name used for launching is a sanitized version of the GitHub login while
+the UI shows the real GitHub username.
 
 Settings starts with a **Cloud sync** row and **Sync** button. Clicking Sync
-opens a small modal asking for a GitHub access token. The token is saved locally
-in `<userData>/users/user.json` and survives logout; no sync or network call
-happens yet. The rest of Settings has the **Background music** mute toggle,
+shows the connected GitHub account and a UI-only "coming soon" action; the
+token is entered only on the login screen. The rest of Settings has the **Background music** mute toggle,
 **Background transparency** slider, a **Wallpaper** picker, **Java** and
 **Minecraft** runtime rows, and a **Wallpaper cache** row. Background music starts muted by default; the music,
 dimming and wallpaper choices persist in `localStorage` and are restored on
@@ -139,10 +146,10 @@ gameplay appear on the Worlds page. After clicking **Play Now**, the button
 shows a 2-minute cooldown countdown before it can be used again.
 
 Clicking the profile chip on Home opens a dropdown with **Log out**. It asks for
-confirmation, deletes the JSON file and reloads into the login screen.
+confirmation, clears the encrypted token and reloads into the login screen.
 
-The bridge is `window.fcraft.user.get()` / `.save(username)` / `.clear()`;
-profile data never goes through the `app://` file handler.
+The bridge is `window.fcraft.auth.session()` / `.login(token)` / `.token()` /
+`.logout()`; token data never goes through the `app://` file handler.
 
 ## Adding a page
 

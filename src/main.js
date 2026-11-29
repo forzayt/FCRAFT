@@ -6,13 +6,22 @@
 
   let started = false
 
+  // GitHub logins can contain hyphens; Minecraft offline names cannot.
+  const gameName = (login) =>
+    String(login || 'Player')
+      .replace(/[^A-Za-z0-9_]/g, '_')
+      .slice(0, 16) || 'Player'
+
+  FCRAFT.github = null
+
   FCRAFT.logout = async function () {
     try {
-      await window.fcraft?.user?.clear()
+      await window.fcraft?.auth?.logout?.()
     } catch {
       // Reloading is still enough to show the login screen.
     }
     FCRAFT.username = ''
+    FCRAFT.github = null
     location.reload()
   }
 
@@ -57,8 +66,9 @@
     bar.innerHTML = FCRAFT.components.titlebar.render()
     FCRAFT.components.titlebar.mount(bar)
 
-    FCRAFT.login.mount(loginEl, (username) => {
-      FCRAFT.username = username
+    FCRAFT.login.mount(loginEl, (profile) => {
+      FCRAFT.github = profile
+      FCRAFT.username = gameName(profile.login)
       startLauncher(true)
     })
   }
@@ -69,14 +79,15 @@
     FCRAFT.audio.start()
 
     try {
-      const saved = await window.fcraft?.user?.get()
-      if (saved && saved.username) {
-        FCRAFT.username = saved.username
+      const session = await window.fcraft?.auth?.session?.()
+      if (session && session.token) {
+        FCRAFT.github = session
+        FCRAFT.username = gameName(session.login)
         startLauncher(false)
         return
       }
     } catch {
-      // Fall through to the login screen if the profile cannot be read.
+      // Fall through to the login screen if the saved token cannot be read.
     }
 
     showLogin()

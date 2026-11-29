@@ -85,7 +85,7 @@
             <button class="profile" type="button" aria-haspopup="menu" aria-expanded="false">
               ${avatar('avatar avatar--profile')}
               <span class="profile-text">
-                <strong>${FCRAFT.username || 'Player'}</strong>
+                <strong>${FCRAFT.github?.login || FCRAFT.username || 'Player'}</strong>
                 <span class="online"><i></i>Online</span>
               </span>
               ${icon('chevronDown', 'ico ico--sm muted')}
@@ -93,7 +93,7 @@
 
             <div class="profile-menu" role="menu" hidden>
               <div class="profile-menu-head">
-                <strong>${FCRAFT.username || 'Player'}</strong>
+                <strong>${FCRAFT.github?.login || FCRAFT.username || 'Player'}</strong>
                 <span>Signed in</span>
               </div>
               <button class="profile-menu-item" type="button" role="menuitem" data-logout>
