@@ -13,18 +13,14 @@ npm install
 npm start
 ```
 
-`npm start` (same as `npm run dev`) starts Vite, waits for it, then launches
-Electron pointed at the dev server with hot reload — no build step needed.
+`npm start` is the only command you need. It boots the Vite dev server, waits
+for it, then opens the Electron app with the launcher UI and hot reload — no
+build step.
 
-Only when you want to run the bundled version:
+> On Windows PowerShell with script execution disabled, use `npm.cmd start`.
 
-```powershell
-npm run build      # bundles the renderer into dist/
-npm run start:prod # runs Electron against dist/
-```
-
-> On Windows PowerShell with script execution disabled, use `npm.cmd ...`
-> (for example `npm.cmd start`).
+`npm run build` exists only for producing a distributable bundle later; it is
+not needed to run the app.
 
 ## Layout
 
@@ -40,7 +36,7 @@ npm run start:prod # runs Electron against dist/
   `Wordmark`, `Icons`
 - `src/lib/assets.js` — resolves `public/` assets in dev and production
 - `src/index.css` — Tailwind entry, theme tokens, shared background/wordmark CSS
-- `scripts/dev.js` — dev launcher (Vite + Electron)
+- `scripts/start.js` — the `npm start` entry point (Vite + Electron)
 - `vite.config.mjs` — Vite config (`root: src`, Tailwind + React plugins)
 
 Pages are plain React components registered as routes in `src/App.jsx`; adding

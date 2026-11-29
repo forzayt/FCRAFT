@@ -5,11 +5,8 @@
   "private": true,
   "main": "electron/main.js",
   "scripts": {
-    "start": "node scripts/dev.js",
-    "dev": "node scripts/dev.js",
-    "build": "vite build",
-    "start:prod": "electron .",
-    "preview": "vite preview"
+    "start": "node scripts/start.js",
+    "build": "vite build"
   },
   "dependencies": {
     "framer-motion": "^12.23.0",
