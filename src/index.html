@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:"
+    />
+    <title>FCRAFT</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header>
+        <h1>FCRAFT</h1>
+        <p class="tagline">A Custom Minecraft Client With Cloud Sync</p>
+      </header>
+
+      <section class="card">
+        <h2>Runtime</h2>
+        <dl id="info">
+          <div><dt>Status</dt><dd id="status">starting…</dd></div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Sandbox check</h2>
+        <p>Renderer runs isolated from Node.js. Clicks stay local:</p>
+        <button id="clicker" type="button">Clicked 0 times</button>
+      </section>
+
+      <footer>Edit <code>src/index.html</code> to get started.</footer>
+    </main>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
